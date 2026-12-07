@@ -64,8 +64,14 @@ class MailTesting
         return null;
     }
 
-    /** @return array{email: string, name: string|null}|null */
-    private function recipient(): ?array
+    /**
+     * Resolve the effective test inbox for the current environment, or null when interception is disabled.
+     *
+     * @return array{email: string, name: string|null}|null
+     *
+     * @throws ValidationException When enabled interception makes prepared delivery fail closed in this environment.
+     */
+    public function recipient(): ?array
     {
         $settings = $this->interceptor->settings();
         if (! ($settings['enabled'] ?? false)) {

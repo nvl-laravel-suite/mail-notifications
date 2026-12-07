@@ -79,7 +79,7 @@ The exact validated array shape is declared by `Services\Delivery\EmailContent::
 
 ## Attachments and native Mailables
 
-Supply one supported source per descriptor, such as `content_base64`, a validated HTTPS URL, an allowed uploaded file, or an existing client asset. Retained-byte bounds are 10 MiB per file and 20 MiB aggregate; provider wire-size limits are checked separately. URLs are subject to address, redirect and size safeguards. Inline parts carry a unique `content_id`. The host owns multipart parsing and its normal request limits.
+Supply one supported source per descriptor, such as `content_base64`, a validated HTTPS URL, an allowed uploaded file, or an existing client asset. Retained-byte bounds are 10 MiB per file and 20 MiB aggregate; provider wire-size limits are checked separately. URLs are subject to address, redirect and size safeguards; a download is aborted as soon as its body passes the per-file bound, including a body that announces no `Content-Length`. Inline parts carry a unique `content_id`. The host owns multipart parsing and its normal request limits.
 
 The following host Mailable uses ordinary Laravel translation keys and a private disk. The host supplies `mail.order_receipt` and `mail.receipt_body` translations in its `en`/`bg` language files and authenticates the order before choosing its receipt path.
 

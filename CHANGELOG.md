@@ -5,6 +5,16 @@ All notable changes to `nvl/mail-notifications` are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- A remote URL attachment is aborted as soon as its body passes the 10 MiB per-file bound. Previously a body without `Content-Length` kept downloading to a worker temp file until the 20-second timeout, because the progress-callback guard could not stop the cURL transfer; the oversized download was only rejected afterwards.
+- A recipient's `open_count` and `click_count` no longer count a first open or click twice when MailerSend reports it as both `opened`/`clicked` and `opened_unique`/`clicked_unique`, as the default webhook subscription does. The counts now follow the recorded `opened`/`clicked` events; a unique event alone counts as one. An existing double count is corrected on the recipient's next open or click.
+
+### Changed
+
+- The doctor reports enabled testing interception outside its environment allowlist as a failed `configuration.testing` warning, so `doctor --strict` fails where a staging switch reached another environment. With the managed capability enabled, the new `managed.testing_interception` error check fails whenever prepared delivery would fail closed. Runtime behavior is unchanged: Laravel mail is still not intercepted there, and prepared delivery still rejects and blocks messages.
+- Remote attachment downloads stream into a bounded sink object. Laravel's `Http::fake()` writes stub bodies only into resource or path sinks, so a host test that fakes an attachment URL now receives an empty download; use `content_base64` or an uploaded file in such tests.
+
 ## [7.3.0] - 2026-11-17
 
 ### Fixed

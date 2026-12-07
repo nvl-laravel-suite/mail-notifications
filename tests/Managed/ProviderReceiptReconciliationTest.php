@@ -110,3 +110,27 @@ it('reconciles only the unprocessed receipt states that are ever written', funct
         ->and($states['received']->fresh()->processing_attempts)->toBe(0)
         ->and($states['pending']->fresh()->processing_attempts)->toBe(1);
 });
+
+it('counts each open and click once when the provider also reports the first one as unique', function (array $types, int $opens, int $clicks): void {
+    [$message] = submittedProviderAttempt();
+    foreach ($types as $index => $type) {
+        $receipt = providerReceipt($message, ['type' => 'activity.'.$type, 'created_at' => now()->addMinutes($index)->toIso8601String(), 'data' => ['id' => $type.'-'.$index, 'message_id' => 'provider-message-1', 'recipient' => 'reader@example.com']]);
+        app(WebhookProcessor::class)->process($receipt->id);
+        expect($receipt->fresh()->status)->toBe('processed');
+    }
+    $recipient = $message->recipients()->sole();
+
+    expect($recipient->open_count)->toBe($opens)
+        ->and($recipient->click_count)->toBe($clicks)
+        ->and($recipient->opened_at !== null)->toBe($opens > 0)
+        ->and($recipient->clicked_at !== null)->toBe($clicks > 0);
+})->with([
+    'first open reported both ways' => [['opened', 'opened_unique'], 1, 0],
+    'unique first open arriving first' => [['opened_unique', 'opened'], 1, 0],
+    'repeated opens' => [['opened', 'opened_unique', 'opened'], 2, 0],
+    'late unique open after repeats' => [['opened', 'opened', 'opened_unique'], 2, 0],
+    'unique-only subscription' => [['opened_unique'], 1, 0],
+    'every-open-only subscription' => [['opened', 'opened'], 2, 0],
+    'first click reported both ways' => [['clicked_unique', 'clicked', 'opened'], 1, 1],
+    'repeated clicks' => [['clicked', 'clicked_unique', 'clicked', 'clicked'], 0, 3],
+]);

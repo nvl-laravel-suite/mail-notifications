@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Nvl\MailNotifications\Services\Delivery;
 
 use GuzzleHttp\Handler\CurlHandler;
+use GuzzleHttp\Psr7\Utils;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 use Psr\Http\Message\ResponseInterface;
@@ -43,9 +44,9 @@ class RemoteAttachmentFetcher
                 }
             }
             $address = str_contains($addresses[0], ':') ? '['.$addresses[0].']' : $addresses[0];
-            $deadline = microtime(true) + 20;
+            $sink = new BoundedDownloadSink(Utils::streamFor($stream), $limit);
             $response = Http::connectTimeout(5)->timeout(20)->setHandler(new CurlHandler)->withOptions([
-                'allow_redirects' => false, 'sink' => $stream, 'proxy' => '', 'protocols' => ['https'],
+                'allow_redirects' => false, 'sink' => $sink, 'proxy' => '', 'protocols' => ['https'],
                 'decode_content' => false, 'headers' => ['Accept-Encoding' => 'identity'],
                 'curl' => [CURLOPT_RESOLVE => [$host.':443:'.$address]],
                 'on_headers' => function (ResponseInterface $response) use ($limit): void {
@@ -53,13 +54,12 @@ class RemoteAttachmentFetcher
                         throw new \RuntimeException;
                     }
                 },
-                'progress' => fn (int $downloadSize, int $downloaded): bool => $downloadSize > $limit || $downloaded > $limit || microtime(true) > $deadline,
             ])->get($url);
             $stats = fstat($stream);
-            if (! $response->successful() || $stats === false || $stats['size'] > $limit || (int) $response->header('Content-Length') > $limit || ! in_array($response->header('Content-Encoding'), [null, '', 'identity'], true)) {
+            if (! $response->successful() || $sink->exceeded() || $stats === false || $stats['size'] > $limit || (int) $response->header('Content-Length') > $limit || ! in_array($response->header('Content-Encoding'), [null, '', 'identity'], true)) {
                 throw new \RuntimeException;
             }
-            $response->toPsrResponse()->getBody()->detach();
+            $sink->detach();
             rewind($stream);
 
             return $stream;

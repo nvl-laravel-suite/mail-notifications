@@ -924,6 +924,23 @@ it('does not apply testing interception outside configured environments', functi
         ->toBe('real@example.test');
 });
 
+it('reports enabled testing interception outside its environment allowlist as a strict doctor failure', function () {
+    config()->set('mail.testing', [
+        'enabled' => true,
+        'to_address' => 'preview@example.test',
+        'respect_environment' => true,
+        'environments' => ['local', 'staging'],
+    ]);
+
+    $check = app(MailTestingInterceptor::class)->inspect();
+
+    expect($check->passed)->toBeFalse()
+        ->and($check->severity)->toBe('warning')
+        ->and($check->message)->toContain('[testing]', 'not intercepted');
+    $this->artisan('nvl:mail-notifications:doctor')->assertSuccessful();
+    $this->artisan('nvl:mail-notifications:doctor', ['--strict' => true])->assertFailed();
+});
+
 it('fails safe when testing interception has no environment allowlist', function () {
     config()->set('mail.testing', [
         'enabled' => true,

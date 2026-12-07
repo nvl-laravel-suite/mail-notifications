@@ -297,6 +297,20 @@ class WebhookProcessor
         return null;
     }
 
+    /**
+     * Count every recorded `opened`/`clicked` event; a `*_unique` event marks the first one and alone counts as one.
+     *
+     * Providers such as MailerSend report a first open or click as both variants, so incrementing per event
+     * would count it twice. Recounting the recipient's stored events keeps the total independent of order.
+     */
+    private function engagementCount(EmailRecipient $recipient, string $engagement): int
+    {
+        $events = EmailEvent::query()->where('email_message_id', $recipient->email_message_id)->where('email_recipient_id', $recipient->id);
+        $every = (clone $events)->where('type', $engagement)->count();
+
+        return $every > 0 ? $every : ((clone $events)->where('type', $engagement.'_unique')->exists() ? 1 : 0);
+    }
+
     /** @param array<string, mixed> $metadata */
     private function applyEvent(EmailRecipient $recipient, string $type, CarbonImmutable $at, array $metadata, string $accountId): void
     {
@@ -308,7 +322,7 @@ class WebhookProcessor
         if ($engagement !== null) {
             $field = $engagement.'_at';
             $count = $engagement === 'opened' ? 'open_count' : 'click_count';
-            $recipient->update([$field => $recipient->$field && $recipient->$field->lessThan($at) ? $recipient->$field : $at, $count => $recipient->$count + 1]);
+            $recipient->update([$field => $recipient->$field && $recipient->$field->lessThan($at) ? $recipient->$field : $at, $count => $this->engagementCount($recipient, $engagement)]);
 
             return;
         }

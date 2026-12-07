@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Nvl\MailNotifications\Services;
 
+use Illuminate\Validation\ValidationException;
 use Nvl\MailNotifications\Definitions\Tables\MailNotificationsTables;
 use Nvl\MailNotifications\Models\Asset;
 use Nvl\MailNotifications\Models\Client;
 use Nvl\MailNotifications\Models\MessageAsset;
 use Nvl\MailNotifications\Services\Delivery\ClientWebhookPublisher;
 use Nvl\MailNotifications\Services\Delivery\MailMediaAuthorization;
+use Nvl\MailNotifications\Services\Delivery\MailTesting;
 use Nvl\MailNotifications\Support\ManagedConfiguration;
 use Nvl\MailNotifications\ValueObjects\MailNotificationsDoctorCheck;
 use Nvl\Media\Contracts\MediaAuthorization;
@@ -41,7 +43,23 @@ final class ManagedDoctor
             return [];
         }
 
-        return [$this->schema(), $this->connections(), $this->disks(), $this->authorization(), $this->scanning(), $this->clientWebhookQueue()];
+        return [$this->schema(), $this->connections(), $this->disks(), $this->authorization(), $this->scanning(), $this->clientWebhookQueue(), $this->testingInterception()];
+    }
+
+    /**
+     * Apply the same testing-interception resolution that gates prepared acceptance and provider submission.
+     */
+    private function testingInterception(): MailNotificationsDoctorCheck
+    {
+        try {
+            $recipient = app(MailTesting::class)->recipient();
+        } catch (ValidationException $exception) {
+            return new MailNotificationsDoctorCheck('managed.testing_interception', 'error', false, 'Prepared delivery fails closed: '.$exception->getMessage().' New messages are rejected at acceptance and queued messages are blocked before provider contact until interception is disabled or valid for this environment.');
+        }
+
+        return new MailNotificationsDoctorCheck('managed.testing_interception', 'error', true, $recipient === null
+            ? 'Prepared delivery testing interception is disabled.'
+            : 'Prepared delivery redirects every message to the configured test inbox in this environment.');
     }
 
     private function clientWebhookQueue(): MailNotificationsDoctorCheck

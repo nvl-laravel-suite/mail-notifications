@@ -22,9 +22,34 @@ it('appends healthy managed readiness checks without invoking storage or scannin
 
     $checks = collect(app(MailNotificationsDoctor::class)->inspect())->filter(fn ($check): bool => str_starts_with($check->key, 'managed.'));
 
-    expect($checks)->toHaveCount(6);
+    expect($checks)->toHaveCount(7);
     expect($checks->where('passed', false))->toBeEmpty();
     expect($checks->firstWhere('key', 'managed.scanning')->message)->toContain('No scan was performed', 'malware safety is not established');
+});
+
+it('fails the doctor when enabled testing interception makes prepared delivery fail closed in this environment', function (array $testing, string $reason): void {
+    config(['mail.testing' => null, 'nvl-mail-notifications.testing' => $testing]);
+
+    $check = collect(app(ManagedDoctor::class)->inspect())->firstWhere('key', 'managed.testing_interception');
+
+    expect($check->passed)->toBeFalse()
+        ->and($check->severity)->toBe('error')
+        ->and($check->message)->toContain('fails closed', $reason);
+    $this->artisan('nvl:mail-notifications:doctor')->assertFailed();
+})->with([
+    'staging allowlist reaching another environment' => [['enabled' => true, 'to_address' => 'qa@example.test', 'to_name' => 'QA', 'respect_environment' => true, 'environments' => ['local', 'staging']], 'allowed current environment'],
+    'invalid inbox' => [['enabled' => true, 'to_address' => 'not-an-inbox', 'respect_environment' => false], 'valid inbox address'],
+]);
+
+it('passes the managed testing interception check when interception applies to this environment', function (): void {
+    config(['mail.testing' => null, 'nvl-mail-notifications.testing' => [
+        'enabled' => true, 'to_address' => 'qa@example.test', 'to_name' => 'QA', 'respect_environment' => true, 'environments' => ['testing'],
+    ]]);
+
+    $check = collect(app(ManagedDoctor::class)->inspect())->firstWhere('key', 'managed.testing_interception');
+
+    expect($check->passed)->toBeTrue()
+        ->and($check->message)->toContain('configured test inbox');
 });
 
 it('skips managed diagnostics and preserves existing doctor output when disabled', function (): void {

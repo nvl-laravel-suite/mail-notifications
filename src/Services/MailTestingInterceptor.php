@@ -128,6 +128,18 @@ final readonly class MailTestingInterceptor
                 );
             }
 
+            if ($respectEnvironment && ! $this->application->environment($environments)) {
+                return new MailNotificationsDoctorCheck(
+                    key: 'configuration.testing',
+                    severity: 'warning',
+                    passed: false,
+                    message: sprintf(
+                        'Mail testing interception is enabled, but the current environment [%s] is not in its allowlist: Laravel mail is not intercepted here, and enabled prepared delivery fails closed. Disable interception in this environment.',
+                        $this->application->environment(),
+                    ),
+                );
+            }
+
             $productionRisk = ! $respectEnvironment
                 || in_array('production', $environments, true);
 
