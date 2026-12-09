@@ -10,8 +10,6 @@ use Nvl\MailNotifications\Events\ScheduledMailFailed;
 use Nvl\MailNotifications\Events\ScheduledMailRecovered;
 use Nvl\MailNotifications\Events\ScheduledMailRetrying;
 use Nvl\MailNotifications\Support\DatabaseTimestamp;
-use Nvl\MailNotifications\Traits\PersistsScheduledMail;
-use Nvl\Support\Ownership\Contracts\OwnershipBoundary;
 
 /**
  * Recovers expired claims without incrementing their attempt count.
@@ -23,8 +21,6 @@ use Nvl\Support\Ownership\Contracts\OwnershipBoundary;
  */
 final readonly class ScheduledMailRecovery
 {
-    use PersistsScheduledMail;
-
     private const string EXPIRED_CLAIM = 'claim_expired';
 
     /**
@@ -33,8 +29,6 @@ final readonly class ScheduledMailRecovery
     public function __construct(
         private ScheduledMailConfiguration $configuration,
         private MailTrackingEventDispatcher $events,
-        private OwnershipBoundary $boundary,
-        private MailOwnershipEnvelope $tenantEnvelope,
     ) {}
 
     /**
@@ -54,7 +48,7 @@ final readonly class ScheduledMailRecovery
         ): int {
             $now = CarbonImmutable::now('UTC');
             $databaseNow = DatabaseTimestamp::format($now);
-            $expired = $this->scheduledQuery(maintenance: true)
+            $expired = MailModelRegistry::scheduledQuery()
                 ->where('status', ScheduledMailStatus::Processing->value)
                 ->whereNotNull('claim_token')
                 ->where('locked_until', '<=', $databaseNow)
@@ -96,8 +90,7 @@ final readonly class ScheduledMailRecovery
                     $updates['failed_at'] = $databaseNow;
                 }
 
-                $this->tenantEnvelope->assertScheduled($message, requireProducer: false);
-                $updated = $this->scheduledQuery(maintenance: true)
+                $updated = MailModelRegistry::scheduledQuery()
                     ->whereKey($message->id)
                     ->where('status', ScheduledMailStatus::Processing->value)
                     ->where('claim_token', $token)

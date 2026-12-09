@@ -18,7 +18,6 @@ use Nvl\MailNotifications\ValueObjects\NotifiableReference;
 use Nvl\MailNotifications\ValueObjects\Recipient;
 use Nvl\MailNotifications\ValueObjects\ScheduledMailReadQuery;
 use Nvl\Support\Auth\CanonicalActorResolver;
-use Nvl\Support\Ownership\Contracts\OwnershipBoundary;
 
 /**
  * Authorized, privacy-bounded native scheduled delivery reads.
@@ -39,7 +38,6 @@ final readonly class ScheduledMailReader
     public function __construct(
         private ScheduledMailReadAuthorization $authorization,
         private ScheduledMailReadQueryBuilder $queries,
-        private OwnershipBoundary $boundary,
         private CanonicalActorResolver $actors,
     ) {}
 
@@ -81,7 +79,7 @@ final readonly class ScheduledMailReader
     public function get(Authenticatable $actor, string $id): array
     {
         $actor = $this->actors->resolve($actor);
-        $query = $this->boundary->query(MailModelRegistry::scheduledQuery(), 'mail.scheduled')
+        $query = MailModelRegistry::scheduledQuery()
             ->select(self::DETAIL_COLUMNS);
         if (! Str::isUuid($id)) {
             throw (new ModelNotFoundException)->setModel($query->getModel()::class, [$id]);

@@ -12,8 +12,6 @@ use Nvl\MailNotifications\Events\ScheduledMailRetrying;
 use Nvl\MailNotifications\Events\ScheduledMailSent;
 use Nvl\MailNotifications\Models\ScheduledMailMessage;
 use Nvl\MailNotifications\Support\DatabaseTimestamp;
-use Nvl\MailNotifications\Traits\PersistsScheduledMail;
-use Nvl\Support\Ownership\Contracts\OwnershipBoundary;
 use Throwable;
 
 /**
@@ -26,16 +24,12 @@ use Throwable;
  */
 final readonly class ScheduledMailFinalizer
 {
-    use PersistsScheduledMail;
-
     /**
      * Create the claim finalizer.
      */
     public function __construct(
         private ScheduledMailConfiguration $configuration,
         private MailTrackingEventDispatcher $events,
-        private OwnershipBoundary $boundary,
-        private MailOwnershipEnvelope $tenantEnvelope,
     ) {}
 
     /**
@@ -162,17 +156,12 @@ final readonly class ScheduledMailFinalizer
         string $messageId,
         string $claimToken,
     ): ?ScheduledMailMessage {
-        $message = $this->scheduledQuery()
+        return MailModelRegistry::scheduledQuery()
             ->whereKey($messageId)
             ->where('status', ScheduledMailStatus::Processing->value)
             ->where('claim_token', $claimToken)
             ->lockForUpdate()
             ->first();
-        if ($message instanceof ScheduledMailMessage) {
-            $this->tenantEnvelope->assertScheduled($message, requireProducer: false);
-        }
-
-        return $message;
     }
 
     /**
@@ -184,7 +173,7 @@ final readonly class ScheduledMailFinalizer
         string $messageId,
         string $claimToken,
     ): Builder {
-        return $this->scheduledQuery()
+        return MailModelRegistry::scheduledQuery()
             ->whereKey($messageId)
             ->where('status', ScheduledMailStatus::Processing->value)
             ->where('claim_token', $claimToken);

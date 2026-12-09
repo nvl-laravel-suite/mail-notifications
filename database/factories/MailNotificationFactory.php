@@ -45,7 +45,7 @@ final class MailNotificationFactory extends Factory
             return [];
         })->afterMaking(function (MailNotification $model) use (&$expandRelationships): void {
             if ($expandRelationships) {
-                FactoryGuard::prepare($model, 'mail.notifications');
+                FactoryGuard::prepare($model);
             }
         });
     }

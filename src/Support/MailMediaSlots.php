@@ -16,7 +16,7 @@ final class MailMediaSlots
     /** @var list<string> */
     public const array MIME_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf', 'text/plain', 'text/csv', 'application/zip', 'application/x-empty', 'inode/x-empty'];
 
-    /** Capability registration never grants native Ownership; the host must configure and adopt its actual anchor. */
+    /** Register the exclusive original-byte mail slot on the configured disk. */
     public static function register(MediaRegistration $media, bool $public = false): void
     {
         $disk = ManagedConfiguration::string($public ? 'storage.public_disk' : 'storage.disk', $public ? 'public' : 'local');

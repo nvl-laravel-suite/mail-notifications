@@ -14,7 +14,6 @@ use Nvl\MailNotifications\Laravel\ScheduledMailFactory;
 use Nvl\MailNotifications\Models\ScheduledMailMessage;
 use Nvl\MailNotifications\ValueObjects\ScheduledMessageData;
 use Nvl\MailNotifications\ValueObjects\ScheduledRecipients;
-use Nvl\Support\Ownership\Contracts\OwnershipQueueContext;
 use Throwable;
 
 /**
@@ -34,8 +33,6 @@ final readonly class ScheduledMailProcessor
         private ScheduledMailFinalizer $finalizer,
         private MailFactory $mail,
         private ScheduledMailInputGuard $input,
-        private MailOwnershipEnvelope $tenantEnvelope,
-        private OwnershipQueueContext $ownershipQueue,
         private DeliveryProfileResolver $deliveryProfiles,
     ) {}
 
@@ -79,19 +76,6 @@ final readonly class ScheduledMailProcessor
      */
     private function deliver(ScheduledMailMessage $message): void
     {
-        $producer = $this->tenantEnvelope->producerEnvelope($message);
-        if ($producer !== null) {
-            $this->ownershipQueue->run($producer, fn () => $this->deliverAdmitted($message));
-
-            return;
-        }
-        $this->deliverAdmitted($message);
-    }
-
-    /** Invoke host factories and transport only after fresh producer admission. */
-    private function deliverAdmitted(ScheduledMailMessage $message): void
-    {
-        $this->tenantEnvelope->assertScheduled($message);
         $claimToken = $message->claim_token;
 
         if (! is_string($claimToken) || $claimToken === '') {

@@ -21,7 +21,6 @@ use Nvl\MailNotifications\ValueObjects\MailNotificationReadQuery;
 use Nvl\MailNotifications\ValueObjects\NotifiableReference;
 use Nvl\MailNotifications\ValueObjects\ProviderMessageId;
 use Nvl\Support\Auth\CanonicalActorResolver;
-use Nvl\Support\Ownership\Contracts\OwnershipBoundary;
 
 /**
  * Authorized, privacy-bounded native delivery history reads.
@@ -41,7 +40,6 @@ final readonly class MailHistory
         private MailNotificationReadQueryBuilder $queries,
         private MailNotificationNotifiableTypeRegistry $notifiableTypes,
         private ProviderRegistry $providers,
-        private OwnershipBoundary $boundary,
         private CanonicalActorResolver $actors,
     ) {}
 
@@ -53,7 +51,7 @@ final readonly class MailHistory
     public function get(Authenticatable $actor, string $id): array
     {
         $actor = $this->actors->resolve($actor);
-        $query = $this->boundary->query(MailModelRegistry::notificationsQuery(), 'mail.notifications')
+        $query = MailModelRegistry::notificationsQuery()
             ->select(self::COLUMNS);
         if (! Str::isUuid($id)) {
             throw (new ModelNotFoundException)->setModel($query->getModel()::class, [$id]);
@@ -76,7 +74,7 @@ final readonly class MailHistory
     public function getByProviderMessage(Authenticatable $actor, ProviderMessageId $messageId): array
     {
         $this->providers->resolve($messageId->provider);
-        $notification = $this->boundary->query(MailModelRegistry::notificationsQuery(), 'mail.notifications')
+        $notification = MailModelRegistry::notificationsQuery()
             ->select('id')->where('provider', $messageId->provider)
             ->where('provider_message_id', $messageId->value)->firstOrFail();
 
@@ -180,7 +178,7 @@ final readonly class MailHistory
         $maximum = config('nvl-mail-notifications.management.suggestion_limit', 20);
         $maximum = is_int($maximum) && $maximum > 0 ? $maximum : 20;
         $query = $this->queries->search(
-            $this->boundary->query(MailModelRegistry::notificationsQuery(), 'mail.notifications')
+            MailModelRegistry::notificationsQuery()
                 ->select(['id', 'subject', 'primary_recipient_email', 'status', 'created_at']),
             $search,
             ['subject', 'primary_recipient_email', 'provider_message_id'],

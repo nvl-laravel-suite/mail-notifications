@@ -13,9 +13,7 @@ use Nvl\MailNotifications\Models\MailNotification;
 use Nvl\MailNotifications\Models\MailNotificationEvent;
 use Nvl\MailNotifications\Models\ScheduledMailMessage;
 use Nvl\MailNotifications\Support\DatabaseTimestamp;
-use Nvl\MailNotifications\Traits\QueriesMailHistory;
 use Nvl\MailNotifications\ValueObjects\MailAnonymizationResult;
-use Nvl\Support\Ownership\Contracts\OwnershipBoundary;
 
 /**
  * Anonymizes bounded retained history without deleting lifecycle rows.
@@ -27,15 +25,11 @@ use Nvl\Support\Ownership\Contracts\OwnershipBoundary;
  */
 final readonly class MailHistoryAnonymizer
 {
-    use QueriesMailHistory;
-
     /**
      * Create the database history anonymizer.
      */
     public function __construct(
         private MailAnonymizationConfiguration $configuration,
-        private OwnershipBoundary $boundary,
-        private MailOwnershipEnvelope $ownership,
     ) {}
 
     /**
@@ -180,7 +174,7 @@ final readonly class MailHistoryAnonymizer
     ): Builder {
         $databaseCutoff = DatabaseTimestamp::format($cutoff);
 
-        return $this->historyQuery(MailModelRegistry::notificationsQuery(), 'mail.notifications')
+        return MailModelRegistry::notificationsQuery()
             ->whereIn('status', $statuses)
             ->where(static function (Builder $query) use (
                 $databaseCutoff,
@@ -215,7 +209,7 @@ final readonly class MailHistoryAnonymizer
             $cutoff,
             $statuses,
         )->select('id');
-        $query = $this->historyQuery(MailNotificationEvent::query(), 'mail.events')
+        $query = MailNotificationEvent::query()
             ->whereNull('redacted_at')
             ->whereIn('mail_notification_id', $eligibleNotificationIds)
             ->orderBy('occurred_at')
@@ -242,7 +236,7 @@ final readonly class MailHistoryAnonymizer
         bool $lock,
     ): array {
         $databaseCutoff = DatabaseTimestamp::format($cutoff);
-        $query = $this->historyQuery(MailModelRegistry::scheduledQuery(), 'mail.scheduled')
+        $query = MailModelRegistry::scheduledQuery()
             ->whereNull('redacted_at')
             ->where(static function (Builder $query) use (
                 $databaseCutoff,
@@ -348,7 +342,7 @@ final readonly class MailHistoryAnonymizer
         CarbonImmutable $redactedAt,
     ): void {
         foreach (array_chunk($ids, $batchSize) as $batch) {
-            $models = $this->historyQuery(MailModelRegistry::notificationsQuery(), 'mail.notifications')->whereKey($batch)->get();
+            $models = MailModelRegistry::notificationsQuery()->whereKey($batch)->get();
 
             if ($models->count() !== count($batch)) {
                 throw $this->candidateSetChanged('notification');
@@ -369,7 +363,7 @@ final readonly class MailHistoryAnonymizer
                     'redacted_at' => $redactedAt,
                 ]);
 
-                if (! $this->saveRedaction($notification)) {
+                if (! $notification->save()) {
                     throw $this->candidateSetChanged('notification');
                 }
             }
@@ -388,7 +382,7 @@ final readonly class MailHistoryAnonymizer
         CarbonImmutable $redactedAt,
     ): void {
         foreach (array_chunk($ids, $batchSize) as $batch) {
-            $models = $this->historyQuery(MailNotificationEvent::query(), 'mail.events')
+            $models = MailNotificationEvent::query()
                 ->whereKey($batch)
                 ->get();
 
@@ -402,7 +396,7 @@ final readonly class MailHistoryAnonymizer
                     'redacted_at' => $redactedAt,
                 ]);
 
-                if (! $this->saveRedaction($event)) {
+                if (! $event->save()) {
                     throw $this->candidateSetChanged('provider-event');
                 }
             }
@@ -421,7 +415,7 @@ final readonly class MailHistoryAnonymizer
         CarbonImmutable $redactedAt,
     ): void {
         foreach (array_chunk($ids, $batchSize) as $batch) {
-            $models = $this->historyQuery(MailModelRegistry::scheduledQuery(), 'mail.scheduled')
+            $models = MailModelRegistry::scheduledQuery()
                 ->whereKey($batch)
                 ->get();
 
@@ -442,7 +436,7 @@ final readonly class MailHistoryAnonymizer
                     'redacted_at' => $redactedAt,
                 ]);
 
-                if (! $this->saveRedaction($message)) {
+                if (! $message->save()) {
                     throw $this->candidateSetChanged('scheduled-message');
                 }
             }

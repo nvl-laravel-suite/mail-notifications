@@ -13,7 +13,6 @@ use Nvl\MailNotifications\Exceptions\ScheduledMailException;
 use Nvl\MailNotifications\Models\MailNotification;
 use Nvl\MailNotifications\Models\MailNotificationEvent;
 use Nvl\MailNotifications\Models\ScheduledMailMessage;
-use Nvl\MailNotifications\Ownership\MailResourceRegistrar;
 use Nvl\MailNotifications\Services\MailHistory;
 use Nvl\MailNotifications\Services\MailModelRegistry;
 use Nvl\MailNotifications\Services\ScheduledMailClaimer;
@@ -28,8 +27,6 @@ use Nvl\MailNotifications\ValueObjects\Recipient;
 use Nvl\MailNotifications\ValueObjects\ScheduledRecipients;
 use Nvl\MailNotifications\ValueObjects\ScheduleMailData;
 use Nvl\Support\OwnerRegistry;
-use Nvl\Support\Ownership\Exceptions\OwnershipConfigurationInvalid;
-use Nvl\Support\Ownership\Services\OwnershipResourceRegistry;
 
 class MailModelQueueProbe
 {
@@ -94,9 +91,6 @@ it('uses configured mail roots through transport tracking history relations fact
         ->and($notification->providerEvents->sole()->id)->toBe($event->id)
         ->and(Relation::getMorphedModel(MailNotification::class))->toBe(ExtendedMailNotification::class)
         ->and(Relation::getMorphedModel(ScheduledMailMessage::class))->toBe(ExtendedScheduledMailMessage::class)
-        ->and(app(OwnershipResourceRegistry::class)->get('mail.notifications')->model)->toBe(ExtendedMailNotification::class)
-        ->and(app(OwnershipResourceRegistry::class)->get('mail.scheduled')->model)->toBe(ExtendedScheduledMailMessage::class)
-        ->and(app(OwnershipResourceRegistry::class)->get('mail.events')->model)->toBe(MailNotificationEvent::class)
         ->and(MailNotification::factory()->create())->toBeInstanceOf(ExtendedMailNotification::class);
 
     $scheduled = app(ScheduledMailScheduler::class)->schedule(configuredMailRequest());
@@ -107,16 +101,6 @@ it('uses configured mail roots through transport tracking history relations fact
         ->and($restored->scheduled)->toBeInstanceOf(ExtendedScheduledMailMessage::class)
         ->and($restored->scheduled->getConnection()->getName())->toBe('mail-root')
         ->and(ScheduledMailMessage::factory()->create())->toBeInstanceOf(ExtendedScheduledMailMessage::class);
-
-    $owned = new OwnershipResourceRegistry;
-    app(MailResourceRegistrar::class)->register($owned, true);
-    $owned->freeze();
-    expect($owned->get('mail.notifications')->model)->toBe(ExtendedMailNotification::class)
-        ->and($owned->get('mail.scheduled')->model)->toBe(ExtendedScheduledMailMessage::class)
-        ->and($owned->get('mail.notifications')->ownership->strategy)->toBe('captured')
-        ->and($owned->get('mail.scheduled')->ownership->strategy)->toBe('captured')
-        ->and($owned->get('mail.events')->ownership->strategy)->toBe('inherited')
-        ->and($owned->get('mail.events')->parents())->toBe(['mail.notifications']);
 
     config()->set('nvl-mail-notifications.models.notification', MailNotification::class);
     config()->set('nvl-mail-notifications.models.scheduled_message', ScheduledMailMessage::class);
@@ -157,7 +141,7 @@ it('rejects incompatible mail storage or required casts before native effects', 
     try {
         Relation::morphMap([], false);
         expect(fn () => $key === 'notification' ? $registry->notificationClass() : $registry->scheduledClass())
-            ->toThrow(OwnershipConfigurationInvalid::class, $reason);
+            ->toThrow(InvalidArgumentException::class, $reason);
     } finally {
         Relation::morphMap($map, false);
     }

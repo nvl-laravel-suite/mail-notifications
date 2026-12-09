@@ -36,7 +36,6 @@ final readonly class WebhookProcessor
         private ProviderRegistry $providers,
         private TrackingLifecycle $lifecycle,
         private Repository $config,
-        private MailDeliveryReconciler $ownership,
         private ?MailTrackingEventDispatcher $events = null,
     ) {}
 
@@ -105,7 +104,7 @@ final readonly class WebhookProcessor
         }
 
         try {
-            return $this->ownership->apply($event, $this->lifecycle);
+            return $this->lifecycle->apply($event);
         } catch (AmbiguousDeliveryEventException) {
             return $this->handleAmbiguousEvent($event);
         } catch (UnmatchedDeliveryEventException $exception) {

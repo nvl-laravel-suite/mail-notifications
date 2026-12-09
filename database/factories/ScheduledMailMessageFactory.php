@@ -46,7 +46,7 @@ final class ScheduledMailMessageFactory extends Factory
             return [];
         })->afterMaking(function (ScheduledMailMessage $model) use (&$expandRelationships): void {
             if ($expandRelationships) {
-                FactoryGuard::prepare($model, 'mail.scheduled');
+                FactoryGuard::prepare($model);
             }
         });
     }

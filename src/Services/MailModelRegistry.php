@@ -8,11 +8,11 @@ use Illuminate\Container\Container;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use InvalidArgumentException;
 use Nvl\MailNotifications\Models\MailNotification;
 use Nvl\MailNotifications\Models\ScheduledMailMessage;
-use Nvl\Support\Models\ConfiguredModelRegistration;
+use Nvl\Support\Models\ConfiguredModelResolver;
 use Nvl\Support\OwnerRegistry;
-use Nvl\Support\Ownership\Exceptions\OwnershipConfigurationInvalid;
 use ReflectionMethod;
 
 /** Resolves the configured mail roots on their shared native delivery storage.
@@ -20,31 +20,28 @@ use ReflectionMethod;
  */
 final class MailModelRegistry
 {
-    /** @var ConfiguredModelRegistration<MailNotification> */
-    private readonly ConfiguredModelRegistration $notifications;
+    /** @var class-string<MailNotification>|null */
+    private ?string $notificationDefinition = null;
 
-    /** @var ConfiguredModelRegistration<ScheduledMailMessage> */
-    private readonly ConfiguredModelRegistration $scheduled;
+    /** @var class-string<ScheduledMailMessage>|null */
+    private ?string $scheduledDefinition = null;
 
-    public function __construct(Repository $configuration, OwnerRegistry $identities)
-    {
-        $this->notifications = new ConfiguredModelRegistration(
-            $configuration, $identities, 'nvl-mail-notifications.models.notification', MailNotification::class, 'mail.notifications',
-            static fn (string $class) => self::assertHooks($class, MailNotification::class),
-        );
-        $this->scheduled = new ConfiguredModelRegistration(
-            $configuration, $identities, 'nvl-mail-notifications.models.scheduled_message', ScheduledMailMessage::class, 'mail.scheduled',
-            static fn (string $class) => self::assertHooks($class, ScheduledMailMessage::class),
-        );
-    }
+    private bool $notificationValidated = false;
 
-    /** Freeze both roots before resource compilation.
+    private bool $scheduledValidated = false;
+
+    public function __construct(
+        private readonly Repository $configuration,
+        private readonly OwnerRegistry $identities,
+    ) {}
+
+    /** Freeze both roots before package queries run.
      * @internal
      */
     public function prepare(): void
     {
-        $this->notifications->prepare();
-        $this->scheduled->prepare();
+        $this->prepareNotification();
+        $this->prepareScheduled();
     }
 
     /**
@@ -54,8 +51,11 @@ final class MailModelRegistry
      */
     public function notificationClass(): string
     {
-        $class = $this->notifications->modelClass();
-        self::assertStorage(new $class, new MailNotification);
+        $class = $this->prepareNotification();
+        if (! $this->notificationValidated) {
+            self::assertCapabilities(new $class, new MailNotification);
+            $this->notificationValidated = true;
+        }
 
         return $class;
     }
@@ -67,8 +67,11 @@ final class MailModelRegistry
      */
     public function scheduledClass(): string
     {
-        $class = $this->scheduled->modelClass();
-        self::assertStorage(new $class, new ScheduledMailMessage);
+        $class = $this->prepareScheduled();
+        if (! $this->scheduledValidated) {
+            self::assertCapabilities(new $class, new ScheduledMailMessage);
+            $this->scheduledValidated = true;
+        }
 
         return $class;
     }
@@ -121,24 +124,73 @@ final class MailModelRegistry
         return self::scheduled()->newQuery();
     }
 
-    /** @param class-string<Model> $class
+    /** @return class-string<MailNotification> */
+    private function prepareNotification(): string
+    {
+        if ($this->notificationDefinition !== null) {
+            return $this->notificationDefinition;
+        }
+        $configured = $this->configuration->get('nvl-mail-notifications.models.notification', MailNotification::class);
+        if (! is_string($configured)) {
+            throw new InvalidArgumentException('MailNotification model configuration must name a concrete MailNotification subclass.');
+        }
+        $class = (new ConfiguredModelResolver)->resolve($configured, MailNotification::class);
+        self::assertHooks($class, MailNotification::class);
+        $this->identities->registerReplacement('mail.notifications', MailNotification::class, $class);
+
+        return $this->notificationDefinition = $class;
+    }
+
+    /** @return class-string<ScheduledMailMessage> */
+    private function prepareScheduled(): string
+    {
+        if ($this->scheduledDefinition !== null) {
+            return $this->scheduledDefinition;
+        }
+        $configured = $this->configuration->get('nvl-mail-notifications.models.scheduled_message', ScheduledMailMessage::class);
+        if (! is_string($configured)) {
+            throw new InvalidArgumentException('ScheduledMailMessage model configuration must name a concrete ScheduledMailMessage subclass.');
+        }
+        $class = (new ConfiguredModelResolver)->resolve($configured, ScheduledMailMessage::class);
+        self::assertHooks($class, ScheduledMailMessage::class);
+        $this->identities->registerReplacement('mail.scheduled', ScheduledMailMessage::class, $class);
+
+        return $this->scheduledDefinition = $class;
+    }
+
+    /**
+     * @param  class-string<Model>  $class
      * @param  class-string<Model>  $base
      */
     private static function assertHooks(string $class, string $base): void
     {
-        foreach (['freshTimestamp', 'getDateFormat', 'ownershipDefinition'] as $method) {
+        foreach (['freshTimestamp', 'getDateFormat'] as $method) {
             if ((new ReflectionMethod($class, $method))->getDeclaringClass()->getName()
                 !== (new ReflectionMethod($base, $method))->getDeclaringClass()->getName()) {
-                throw new OwnershipConfigurationInvalid('Configured mail models must retain native UTC and resource classification hooks.');
+                throw new InvalidArgumentException('Configured mail models must retain native UTC hooks.');
             }
         }
     }
 
-    private static function assertStorage(Model $model, Model $base): void
+    private static function assertCapabilities(Model $model, Model $base): void
     {
+        foreach ($base->getCasts() as $attribute => $cast) {
+            if (($model->getCasts()[$attribute] ?? null) !== $cast) {
+                throw new InvalidArgumentException('Configured models must retain required package casts.');
+            }
+        }
+        foreach (['save', 'delete', 'increment', 'decrement', 'incrementQuietly', 'decrementQuietly', 'incrementOrDecrement', 'incrementEach', 'decrementEach', 'incrementEachQuietly', 'decrementEachQuietly', 'incrementOrDecrementEach', 'newQueryForRestoration', 'newQuery', 'newModelQuery', 'registerGlobalScopes', 'newEloquentBuilder', 'newInstance', 'newFromBuilder', 'getConnection'] as $method) {
+            if ((new ReflectionMethod($model, $method))->getDeclaringClass()->getName()
+                !== (new ReflectionMethod($base, $method))->getDeclaringClass()->getName()) {
+                throw new InvalidArgumentException('Configured models must retain canonical query and persistence hooks.');
+            }
+        }
+        if ($model->getKeyName() !== $base->getKeyName() || $model->getKeyType() !== 'string' || $model->getIncrementing()) {
+            throw new InvalidArgumentException('Configured models must retain native UUID identity.');
+        }
         if ($model->getConnection() !== $base->getConnection() || $model->getTable() !== $base->getTable()
             || $model->getDateFormat() !== $base->getDateFormat()) {
-            throw new OwnershipConfigurationInvalid('Configured mail roots must share the package storage and timestamp format with fixed delivery records.');
+            throw new InvalidArgumentException('Configured mail roots must share the package storage and timestamp format with fixed delivery records.');
         }
     }
 }

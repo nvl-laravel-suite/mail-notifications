@@ -61,7 +61,6 @@ return [
         'scheduled_message' => ScheduledMailMessage::class,
     ],
 
-    'ownership' => ['scoped' => true],
     'enabled' => env('NVL_MAIL_NOTIFICATIONS_ENABLED', true),
 
     'tracking' => [

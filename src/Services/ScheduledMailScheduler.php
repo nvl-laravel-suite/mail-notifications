@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Nvl\MailNotifications\Services;
 
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Str;
 use Nvl\MailNotifications\Contracts\ScheduledMailSchedulerContract;
 use Nvl\MailNotifications\Contracts\SensitiveDataRedactor;
 use Nvl\MailNotifications\Enums\ScheduledMailStatus;
@@ -16,9 +15,7 @@ use Nvl\MailNotifications\Events\ScheduledMailScheduled;
 use Nvl\MailNotifications\Exceptions\ScheduledMailException;
 use Nvl\MailNotifications\Models\ScheduledMailMessage;
 use Nvl\MailNotifications\Support\DatabaseTimestamp;
-use Nvl\MailNotifications\Traits\PersistsScheduledMail;
 use Nvl\MailNotifications\ValueObjects\ScheduleMailData;
-use Nvl\Support\Ownership\Contracts\OwnershipBoundary;
 
 /**
  * Owns scheduling, cancellation, and rescheduling write transactions.
@@ -30,8 +27,6 @@ use Nvl\Support\Ownership\Contracts\OwnershipBoundary;
  */
 final readonly class ScheduledMailScheduler implements ScheduledMailSchedulerContract
 {
-    use PersistsScheduledMail;
-
     /**
      * Create the public scheduled-mail mutation boundary.
      */
@@ -43,9 +38,6 @@ final readonly class ScheduledMailScheduler implements ScheduledMailSchedulerCon
         private MailTrackingEventDispatcher $events,
         private ScheduledMailInputGuard $input,
         private SensitiveStorageCodec $sensitiveStorage,
-        private OwnershipBoundary $boundary,
-        private MailOwnershipEnvelope $tenantEnvelope,
-        private MailNotifiableAccess $notifiableAccess,
     ) {}
 
     /**
@@ -60,7 +52,6 @@ final readonly class ScheduledMailScheduler implements ScheduledMailSchedulerCon
         return $message->getConnection()->transaction(
             function () use ($attributes): ScheduledMailMessage {
                 $message = $this->createScheduled([
-                    ...$this->tenantEnvelope->scheduledAttributes(),
                     ...$attributes,
                     'status' => ScheduledMailStatus::Pending,
                 ]);
@@ -89,7 +80,7 @@ final readonly class ScheduledMailScheduler implements ScheduledMailSchedulerCon
             $messageId,
         ): ScheduledMailMessage {
             $cancelledAt = CarbonImmutable::now('UTC');
-            $updated = $this->scheduledQuery()
+            $updated = MailModelRegistry::scheduledQuery()
                 ->whereKey($messageId)
                 ->where('status', ScheduledMailStatus::Pending->value)
                 ->update([
@@ -108,7 +99,7 @@ final readonly class ScheduledMailScheduler implements ScheduledMailSchedulerCon
                 cancelledAt: $cancelledAt,
             ));
 
-            return $this->scheduledQuery()->findOrFail($messageId);
+            return MailModelRegistry::scheduledQuery()->findOrFail($messageId);
         });
     }
 
@@ -128,7 +119,7 @@ final readonly class ScheduledMailScheduler implements ScheduledMailSchedulerCon
             $messageId,
             $timing,
         ): ScheduledMailMessage {
-            $message = $this->scheduledQuery()
+            $message = MailModelRegistry::scheduledQuery()
                 ->whereKey($messageId)
                 ->where('status', ScheduledMailStatus::Pending->value)
                 ->lockForUpdate()
@@ -140,7 +131,7 @@ final readonly class ScheduledMailScheduler implements ScheduledMailSchedulerCon
                 );
             }
 
-            $updated = $this->scheduledQuery()
+            $updated = MailModelRegistry::scheduledQuery()
                 ->whereKey($messageId)
                 ->where('status', ScheduledMailStatus::Pending->value)
                 ->where('attempts', $message->attempts)
@@ -168,7 +159,7 @@ final readonly class ScheduledMailScheduler implements ScheduledMailSchedulerCon
                 availableAt: $timing['available_at'],
             ));
 
-            return $this->scheduledQuery()->findOrFail($messageId);
+            return MailModelRegistry::scheduledQuery()->findOrFail($messageId);
         });
     }
 
@@ -187,7 +178,7 @@ final readonly class ScheduledMailScheduler implements ScheduledMailSchedulerCon
             $messageId,
             $attributes,
         ): ScheduledMailMessage {
-            $message = $this->scheduledQuery()
+            $message = MailModelRegistry::scheduledQuery()
                 ->whereKey($messageId)
                 ->where('status', ScheduledMailStatus::Pending->value)
                 ->lockForUpdate()
@@ -234,7 +225,7 @@ final readonly class ScheduledMailScheduler implements ScheduledMailSchedulerCon
                     $attributes['metadata'],
                 ),
             ];
-            $updated = $this->scheduledQuery()
+            $updated = MailModelRegistry::scheduledQuery()
                 ->whereKey($messageId)
                 ->where('status', ScheduledMailStatus::Pending->value)
                 ->where('attempts', $message->attempts)
@@ -266,7 +257,7 @@ final readonly class ScheduledMailScheduler implements ScheduledMailSchedulerCon
                 availableAt: $attributes['available_at'],
             ));
 
-            return $this->scheduledQuery()->findOrFail($messageId);
+            return MailModelRegistry::scheduledQuery()->findOrFail($messageId);
         });
     }
 
@@ -311,15 +302,11 @@ final readonly class ScheduledMailScheduler implements ScheduledMailSchedulerCon
         );
         $factory->validate($data->payloadVersion, $data->payload);
 
-        if ($data->notifiable !== null) {
-            $class = $this->notifiableTypes->resolve($data->notifiable->type);
-            if ($class === null) {
-                throw new ScheduledMailException(sprintf(
-                    'Scheduled mail notifiable type [%s] is not registered.',
-                    $data->notifiable->type,
-                ));
-            }
-            $this->notifiableAccess->assert($class, $data->notifiable->identifier);
+        if ($data->notifiable !== null && $this->notifiableTypes->resolve($data->notifiable->type) === null) {
+            throw new ScheduledMailException(sprintf(
+                'Scheduled mail notifiable type [%s] is not registered.',
+                $data->notifiable->type,
+            ));
         }
 
         return [
@@ -366,23 +353,17 @@ final readonly class ScheduledMailScheduler implements ScheduledMailSchedulerCon
         ];
     }
 
-    /** Create only this workflow's validated mail payload; never expose a central query capability.
-     * @param  array<string,mixed>  $attributes
+    /**
+     * Persist one validated scheduled message on the configured root model.
+     *
+     * @param  array<string, mixed>  $attributes
      */
     private function createScheduled(array $attributes): ScheduledMailMessage
     {
         $message = MailModelRegistry::scheduled();
         $message->forceFill($attributes);
-        if (! $this->tenantEnvelope->globalScheduling()) {
-            $message->save();
+        $message->save();
 
-            return $message;
-        }
-        $message->forceFill(['id' => (string) Str::uuid(), 'owner_scope_key' => 'central', 'owner_reference' => null]);
-        $now = $message->freshTimestamp();
-        $message->setCreatedAt($now)->setUpdatedAt($now);
-        $message->getConnection()->table($message->getTable())->insert($message->getAttributes());
-
-        return $this->scheduledQuery()->whereKey($message->getKey())->firstOrFail();
+        return $message;
     }
 }

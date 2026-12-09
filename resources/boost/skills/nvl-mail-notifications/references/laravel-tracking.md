@@ -90,7 +90,7 @@ $message = app(ScheduledMailScheduler::class)->schedule(new ScheduleMailData(
 $detail = app(ScheduledMailReader::class)->get($actor, $message->id);
 ```
 
-The read requires an explicit host-authorized actor, separately from producer authority. Factories validate both before persistence and delivery, and must not choose recipients. Native Ownership requires stable class-resolved factories; do not capture ambient request/owner state in an anonymous factory. A factory's `make` receives persisted validated data, normalized recipients, UTC timing and attempt number.
+The read requires an explicit host-authorized actor, separately from producer authority. Factories validate both before persistence and delivery, and must not choose recipients. Prefer stable class-resolved factories; do not capture ambient request state in an anonymous factory. A factory's `make` receives persisted validated data, normalized recipients, UTC timing and attempt number.
 
 `ScheduleMailData` accepts `factoryAlias`, `payloadVersion` from 1 to 32767, object `payload`, `ScheduledRecipients`, `scheduledFor`, optional `NotifiableReference`, object `metadata`, nullable `maxAttempts` and nullable `availableAt`. Alias is 1–128 trimmed characters; attempts are 1–100 when supplied; initial availability cannot follow intended delivery. Times normalize to UTC. Null availability defaults to delivery time; null maxAttempts uses configuration; null notifiable means none. Recipient names may be null. At least one TO is required and TO/CC/BCC are deduplicated with TO precedence. Payload bytes/fanout/metadata budgets still apply.
 

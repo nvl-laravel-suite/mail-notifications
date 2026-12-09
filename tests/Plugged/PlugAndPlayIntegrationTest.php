@@ -11,7 +11,6 @@ use Nvl\MailNotifications\Contracts\TrackingLifecycle;
 use Nvl\MailNotifications\Enums\MailDeliveryStatus;
 use Nvl\MailNotifications\Exceptions\MailTrackingException;
 use Nvl\MailNotifications\Models\MailNotification;
-use Nvl\MailNotifications\Services\MailDeliveryReconciler;
 use Nvl\MailNotifications\Services\MailNotificationNotifiableTypeRegistry;
 use Nvl\MailNotifications\Services\ProviderRegistry;
 use Nvl\MailNotifications\Services\WebhookProcessor;
@@ -186,7 +185,6 @@ it('requires registered adapters to provide both webhook contracts', function ()
         providers: new ProviderRegistry([$adapter]),
         lifecycle: app(TrackingLifecycle::class),
         config: app(Repository::class),
-        ownership: app(MailDeliveryReconciler::class),
     );
 
     expect(fn () => $processor->process(

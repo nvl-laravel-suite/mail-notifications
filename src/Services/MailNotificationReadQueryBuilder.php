@@ -10,7 +10,6 @@ use Nvl\MailNotifications\Models\MailNotification;
 use Nvl\MailNotifications\Support\DatabaseTimestamp;
 use Nvl\MailNotifications\ValueObjects\MailNotificationReadQuery;
 use Nvl\Support\Contracts\TextMatcher;
-use Nvl\Support\Ownership\Contracts\OwnershipBoundary;
 
 /**
  * Applies the fixed administrative filter allowlist to tracking reads.
@@ -19,8 +18,8 @@ use Nvl\Support\Ownership\Contracts\OwnershipBoundary;
  */
 final readonly class MailNotificationReadQueryBuilder
 {
-    /** Create the tenant-bounded read builder. */
-    public function __construct(private OwnershipBoundary $boundary, private TextMatcher $textMatcher) {}
+    /** Create the read query builder. */
+    public function __construct(private TextMatcher $textMatcher) {}
 
     /**
      * Apply the validated history query filters to the already authorized tracked-notification read boundary.
@@ -29,7 +28,7 @@ final readonly class MailNotificationReadQueryBuilder
      */
     public function build(MailNotificationReadQuery $filters): Builder
     {
-        $query = $this->boundary->query(MailModelRegistry::notificationsQuery(), 'mail.notifications')
+        $query = MailModelRegistry::notificationsQuery()
             ->select(MailHistory::COLUMNS);
 
         if ($filters->search !== null) {

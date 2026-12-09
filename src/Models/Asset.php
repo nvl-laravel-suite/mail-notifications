@@ -84,7 +84,7 @@ class Asset extends Model implements HasNvlMedia
         return $this->belongsTo(Client::class);
     }
 
-    /** Register one exclusive original-byte slot; active Ownership still requires the host's native anchor. */
+    /** Register one exclusive original-byte slot for this asset. */
     public function registerNvlMedia(MediaRegistration $media, ?Media $asset = null): void
     {
         MailMediaSlots::register($media, $this->is_public);

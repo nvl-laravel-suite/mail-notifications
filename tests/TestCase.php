@@ -33,7 +33,7 @@ abstract class TestCase extends Orchestra
 
         return md5(serialize([
             $providers,
-            array_intersect_key($config->all(), array_flip(['nvl-mail-notifications', 'nvl-media', 'nvl-translatable', 'nvl-core', 'nvl-ownership'])),
+            array_intersect_key($config->all(), array_flip(['nvl-mail-notifications', 'nvl-media', 'nvl-translatable', 'nvl-core'])),
             $config->get('database.connections.'.$config->get('database.default')),
         ]));
     }

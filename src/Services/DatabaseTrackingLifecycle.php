@@ -27,8 +27,6 @@ use Nvl\MailNotifications\ValueObjects\Recipient;
 use Nvl\MailNotifications\ValueObjects\TrackingAttempt;
 use Nvl\MailNotifications\ValueObjects\TransitionResult;
 use Nvl\MailNotifications\ValueObjects\VerifiedDeliveryEvent;
-use Nvl\Support\Ownership\Contracts\OwnershipBoundary;
-use Nvl\Support\Ownership\Exceptions\OwnershipViolation;
 use Throwable;
 
 /**
@@ -54,9 +52,6 @@ final readonly class DatabaseTrackingLifecycle implements TrackingLifecycle
         private MailTrackingEventDispatcher $events,
         private MailNotificationNotifiableTypeRegistry $notifiableTypes,
         private SensitiveStorageCodec $sensitiveStorage,
-        private OwnershipBoundary $boundary,
-        private MailOwnershipEnvelope $tenantEnvelope,
-        private MailNotifiableAccess $notifiableAccess,
     ) {}
 
     /**
@@ -237,7 +232,6 @@ final readonly class DatabaseTrackingLifecycle implements TrackingLifecycle
         $eventValues = [
             'id' => (string) Str::uuid(),
             'mail_notification_id' => $notification->id,
-            ...($notification->getRawOriginal('owner_scope_key') === null ? [] : ['owner_scope_key' => $notification->getRawOriginal('owner_scope_key')]),
             'provider' => $event->provider,
             'provider_event_id' => $event->eventId,
             'provider_message_id' => $event->providerMessageId,
@@ -451,7 +445,6 @@ final readonly class DatabaseTrackingLifecycle implements TrackingLifecycle
         }
 
         return [
-            ...$this->tenantEnvelope->notificationAttributes(),
             'id' => $message->correlationId,
             'correlation_id' => $message->correlationId,
             'queue_reference' => $message->queueReference,
@@ -756,15 +749,11 @@ final readonly class DatabaseTrackingLifecycle implements TrackingLifecycle
     ): void {
         $notifiable = $message->context->notifiable;
 
-        if ($notifiable !== null) {
-            $class = $this->notifiableTypes->resolve($notifiable->type);
-            if ($class === null) {
-                throw new DomainException(sprintf(
-                    'Mail notification notifiable type [%s] is not registered.',
-                    $notifiable->type,
-                ));
-            }
-            $this->notifiableAccess->assert($class, $notifiable->identifier);
+        if ($notifiable !== null && $this->notifiableTypes->resolve($notifiable->type) === null) {
+            throw new DomainException(sprintf(
+                'Mail notification notifiable type [%s] is not registered.',
+                $notifiable->type,
+            ));
         }
     }
 
@@ -782,68 +771,41 @@ final readonly class DatabaseTrackingLifecycle implements TrackingLifecycle
         );
     }
 
-    /** Return only the current owner or the fixed global tracking partition.
+    /**
+     * Build a query on the configured tracked-notification root.
+     *
      * @return Builder<MailNotification>
      */
     private function notifications(): Builder
     {
-        if (! $this->tenantEnvelope->globalTracking()) {
-            return $this->boundary->query(MailModelRegistry::notificationsQuery(), 'mail.notifications');
-        }
-        $model = MailModelRegistry::notification();
-
-        return (new Builder($model->getConnection()->query()))->setModel($model)->where('owner_scope_key', 'central');
+        return MailModelRegistry::notificationsQuery();
     }
 
-    /** Read authenticated provider events only inside their canonical tracking partition.
+    /**
+     * Build a query on authenticated provider events.
+     *
      * @return Builder<MailNotificationEvent>
      */
     private function providerEvents(): Builder
     {
-        if (! $this->tenantEnvelope->globalTracking()) {
-            return MailNotificationEvent::query();
-        }
-        $model = new MailNotificationEvent;
-
-        return (new Builder($model->getConnection()->query()))->setModel($model)->where('owner_scope_key', 'central');
+        return MailNotificationEvent::query();
     }
 
-    /** Insert one global attempt without exposing a central query or runner to a caller.
-     * @param  array<string,mixed>  $attributes
+    /**
+     * Persist one newly tracked notification row.
+     *
+     * @param  array<string, mixed>  $attributes
      */
     private function createNotification(array $attributes): MailNotification
     {
-        if (! $this->tenantEnvelope->globalTracking()) {
-            return $this->notifications()->create($attributes);
-        }
-        $model = MailModelRegistry::notification();
-        $model->forceFill([...$attributes, 'owner_scope_key' => 'central', 'owner_reference' => null]);
-        $now = $model->freshTimestamp();
-        $model->setCreatedAt($now)->setUpdatedAt($now);
-        $model->getConnection()->table($model->getTable())->insert($model->getAttributes());
-
-        return $this->notifications()->whereKey($model->getKey())->firstOrFail();
+        return $this->notifications()->create($attributes);
     }
 
-    /** Mutate only a freshly locked global attempt selected by this lifecycle's fixed capability. */
+    /**
+     * Persist mutations on a locked notification row.
+     */
     private function saveNotification(MailNotification $notification): void
     {
-        if (! $this->tenantEnvelope->globalTracking()) {
-            $notification->save();
-
-            return;
-        }
-        if ($notification->getRawOriginal('owner_scope_key') !== 'central' || $notification->getRawOriginal('owner_reference') !== null
-            || $notification->isDirty(['id', 'correlation_id', 'queue_reference', 'owner_scope_key', 'owner_reference'])) {
-            throw new OwnershipViolation('Global tracking cannot relabel owner or correlation facts.');
-        }
-        $notification->setUpdatedAt($notification->freshTimestamp());
-        $dirty = $notification->getDirty();
-        if ($dirty !== []) {
-            $notification->getConnection()->table($notification->getTable())->where('owner_scope_key', 'central')
-                ->where('id', $notification->getKey())->where('correlation_id', $notification->correlation_id)->update($dirty);
-            $notification->syncChanges();
-            $notification->syncOriginal();
-        }
+        $notification->save();
     }
 }

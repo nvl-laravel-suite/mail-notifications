@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace Nvl\MailNotifications\Database\Factories;
 
-use Illuminate\Container\Container;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use InvalidArgumentException;
-use Nvl\Support\Ownership\Contracts\OwnershipBoundary;
 
 /**
- * Admits native Mail fixture owners and applies the current root ownership.
+ * Validates persisted native Mail fixture parents.
  *
  * @internal
  */
@@ -30,19 +28,17 @@ final class FactoryGuard
         return $key;
     }
 
-    /** Revalidate expanded native owner facts before applying admitted root attributes. */
-    public static function prepare(Model $model, string $resource): void
+    /** Revalidate expanded native morph owner facts before persisting fixture models. */
+    public static function prepare(Model $model): void
     {
         $type = $model->getAttribute('notifiable_type');
         $key = $model->getAttribute('notifiable_id');
         if ($type !== null || $key !== null) {
             $class = is_string($type) ? (Relation::getMorphedModel($type) ?? $type) : null;
             if ($class === null || (! is_string($key) && ! is_int($key)) || $key === '') {
-                throw new InvalidArgumentException('Mail fixture ownership requires a concrete native morph identity.');
+                throw new InvalidArgumentException('Mail fixture notifiables require a concrete native morph identity.');
             }
             if (! is_a($class, Model::class, true) || $class === Model::class) {
-                $model->forceFill(Container::getInstance()->make(OwnershipBoundary::class)->attributes($resource));
-
                 return;
             }
             $owner = new $class;
@@ -55,7 +51,6 @@ final class FactoryGuard
                 throw new InvalidArgumentException('Mail fixture owners require their native morph identity.');
             }
         }
-        $model->forceFill(Container::getInstance()->make(OwnershipBoundary::class)->attributes($resource));
     }
 
     private function __construct() {}

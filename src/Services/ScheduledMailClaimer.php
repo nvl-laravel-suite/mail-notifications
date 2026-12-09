@@ -11,8 +11,6 @@ use Nvl\MailNotifications\Events\ScheduledMailClaimed;
 use Nvl\MailNotifications\Exceptions\ScheduledMailException;
 use Nvl\MailNotifications\Models\ScheduledMailMessage;
 use Nvl\MailNotifications\Support\DatabaseTimestamp;
-use Nvl\MailNotifications\Traits\PersistsScheduledMail;
-use Nvl\Support\Ownership\Contracts\OwnershipBoundary;
 
 /**
  * Atomically fences due scheduled messages and increments attempts once.
@@ -24,16 +22,12 @@ use Nvl\Support\Ownership\Contracts\OwnershipBoundary;
  */
 final readonly class ScheduledMailClaimer
 {
-    use PersistsScheduledMail;
-
     /**
      * Create the due-message claimer.
      */
     public function __construct(
         private ScheduledMailConfiguration $configuration,
         private MailTrackingEventDispatcher $events,
-        private OwnershipBoundary $boundary,
-        private MailOwnershipEnvelope $tenantEnvelope,
     ) {}
 
     /**
@@ -68,7 +62,7 @@ final readonly class ScheduledMailClaimer
         ): array {
             $now = CarbonImmutable::now('UTC');
             $databaseNow = DatabaseTimestamp::format($now);
-            $query = $this->scheduledQuery()
+            $query = MailModelRegistry::scheduledQuery()
                 ->where('status', ScheduledMailStatus::Pending->value)
                 ->where('available_at', '<=', $databaseNow)
                 ->whereColumn('attempts', '<', 'max_attempts')
@@ -88,8 +82,7 @@ final readonly class ScheduledMailClaimer
             foreach ($candidates as $candidate) {
                 $token = (string) Str::uuid();
                 $attempt = $candidate->attempts + 1;
-                $this->tenantEnvelope->assertScheduled($candidate);
-                $updated = $this->scheduledQuery()
+                $updated = MailModelRegistry::scheduledQuery()
                     ->whereKey($candidate->id)
                     ->where('status', ScheduledMailStatus::Pending->value)
                     ->where('attempts', $candidate->attempts)
@@ -108,7 +101,7 @@ final readonly class ScheduledMailClaimer
                     continue;
                 }
 
-                $message = $this->scheduledQuery()
+                $message = MailModelRegistry::scheduledQuery()
                     ->findOrFail($candidate->id);
                 $claimed[] = $message;
                 $this->events->dispatch(new ScheduledMailClaimed(

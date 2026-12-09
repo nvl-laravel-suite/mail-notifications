@@ -19,7 +19,6 @@
                 "migrations.enabled",
                 "models.notification",
                 "models.scheduled_message",
-                "ownership.scoped",
                 "privacy.sensitive_storage.enabled",
                 "providers.default",
                 "providers.mailers",

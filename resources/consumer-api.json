@@ -25,15 +25,6 @@
             "properties": [],
             "constants": []
         },
-        "Nvl\\MailNotifications\\Contracts\\MailOwnerWorklist": {
-            "kind": "interface",
-            "file": "src/Contracts/MailOwnerWorklist.php",
-            "methods": [
-                "owners"
-            ],
-            "properties": [],
-            "constants": []
-        },
         "Nvl\\MailNotifications\\Contracts\\MailTrackable": {
             "kind": "interface",
             "file": "src/Contracts/MailTrackable.php",
@@ -397,25 +388,6 @@
                 "SensitiveDataUnreadable",
                 "SensitiveStorageUnavailable",
                 "UnmatchedDeliveryEvent"
-            ]
-        },
-        "Nvl\\MailNotifications\\Enums\\MailOwnerOperation": {
-            "kind": "enum",
-            "file": "src/Enums/MailOwnerOperation.php",
-            "methods": [
-                "cases",
-                "from",
-                "tryFrom"
-            ],
-            "properties": [
-                "name",
-                "value"
-            ],
-            "constants": [
-                "Anonymize",
-                "ProcessScheduled",
-                "Prune",
-                "RecoverScheduled"
             ]
         },
         "Nvl\\MailNotifications\\Enums\\ProviderSyncStatus": {
@@ -1334,17 +1306,10 @@
             "kind": "class",
             "file": "src/Models/MailNotification.php",
             "methods": [
-                "delete",
-                "fresh",
                 "freshTimestamp",
                 "getConnectionName",
                 "getTable",
-                "newQueryForRestoration",
-                "ownershipDefinition",
-                "providerEvents",
-                "refresh",
-                "refreshForUpdate",
-                "save"
+                "providerEvents"
             ],
             "properties": [
                 "accepted_at",
@@ -1362,8 +1327,6 @@
                 "metadata",
                 "notifiable_id",
                 "notifiable_type",
-                "owner_reference",
-                "owner_scope_key",
                 "ownership_key",
                 "primary_recipient_email",
                 "provider",
@@ -1386,17 +1349,10 @@
             "kind": "class",
             "file": "src/Models/MailNotificationEvent.php",
             "methods": [
-                "delete",
-                "fresh",
                 "freshTimestamp",
                 "getConnectionName",
                 "getTable",
-                "mailNotification",
-                "newQueryForRestoration",
-                "ownershipDefinition",
-                "refresh",
-                "refreshForUpdate",
-                "save"
+                "mailNotification"
             ],
             "properties": [
                 "created_at",
@@ -1405,7 +1361,6 @@
                 "metadata",
                 "normalized_type",
                 "occurred_at",
-                "owner_scope_key",
                 "processed_at",
                 "provider",
                 "provider_event_id",
@@ -1632,16 +1587,9 @@
             "kind": "class",
             "file": "src/Models/ScheduledMailMessage.php",
             "methods": [
-                "delete",
-                "fresh",
                 "freshTimestamp",
                 "getConnectionName",
-                "getTable",
-                "newQueryForRestoration",
-                "ownershipDefinition",
-                "refresh",
-                "refreshForUpdate",
-                "save"
+                "getTable"
             ],
             "properties": [
                 "attempts",
@@ -1661,9 +1609,6 @@
                 "metadata",
                 "notifiable_id",
                 "notifiable_type",
-                "owner_reference",
-                "owner_scope_key",
-                "ownership_envelope",
                 "ownership_key",
                 "payload",
                 "payload_version",

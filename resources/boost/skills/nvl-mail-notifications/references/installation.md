@@ -60,9 +60,9 @@ Choose exactly one migration owner before the first migration:
 php artisan vendor:publish --tag=nvl-mail-notifications-migrations --no-interaction
 ```
 
-Publish migrations once during initial setup. Laravel retimestamps published migrations; publishing again can create duplicate dated copies even without `--force`. Update config or skills with their separate tags, and avoid a blanket `--provider` publication after migration setup. Do not run both vendor and host migration copies. Keep applied history intact; evolve an installed schema with a new reviewed host migration. Preserve required keys, unique constraints, indexes, ownership declarations and transaction connection.
+Publish migrations once during initial setup. Laravel retimestamps published migrations; publishing again can create duplicate dated copies even without `--force`. Update config or skills with their separate tags, and avoid a blanket `--provider` publication after migration setup. Do not run both vendor and host migration copies. Keep applied history intact; evolve an installed schema with a new reviewed host migration. Preserve required keys, unique constraints, indexes, and transaction connection.
 
-Configure `nvl-mail-notifications.connection` and supported table mappings before migrations, together with any host model declarations. Publication does not create tables, establish actor policy, admit an owner or prove native Ownership adoption.
+Configure `nvl-mail-notifications.connection` and supported table mappings before migrations, together with any host model declarations. Publication does not create tables or establish actor policy.
 
 **Mail defaults:** `nvl-mail-notifications.enabled`, `.tracking.enabled` and `.migrations.enabled` default to true; `.managed.enabled` and `.scheduling.enabled` default to false. Prepared-content hosts enable managed delivery and explicitly disable ordinary tracking and the older scheduler unless needed. The single initial alpha schema is independent of managed runtime selection. Its rollback drops every mail-owned table and its data; this file does not delete Media-owned schema or physical files. A Laravel batch rollback may also invoke other packages’ migrations. Choose one migration owner and review [database](database.md) before destructive operations; follow [delivery](delivery.md) for the native setup.
 
@@ -92,7 +92,6 @@ These commands are registered by Composer-discovered package providers. Feature-
 
 Installing an optional library does not grant a policy decision or automatically enable an integration. The manifest suggests:
 
-- `nvl/ownership`: Adds optional model-declared ownership, isolation, adoption and captured worker contexts.
 - `nvl/settings`: Enables configured delivery profiles through the loaded Settings provider.
 
 ## Verify the consumer

@@ -8,12 +8,9 @@ use Carbon\CarbonImmutable;
 use DateTimeImmutable;
 use DateTimeZone;
 use Illuminate\Console\Command;
-use Nvl\MailNotifications\Enums\MailOwnerOperation;
 use Nvl\MailNotifications\Exceptions\MailRetentionException;
-use Nvl\MailNotifications\Services\MailOwnerOperations;
 use Nvl\MailNotifications\Services\MailRetentionConfiguration;
 use Nvl\MailNotifications\Services\MailRetentionPruner;
-use Nvl\MailNotifications\ValueObjects\MailRetentionResult;
 use Throwable;
 
 /**
@@ -31,7 +28,7 @@ final class PruneMailNotificationsCommand extends Command
     /**
      * Run one explicitly host-invoked retention batch.
      */
-    public function handle(MailRetentionPruner $pruner, MailOwnerOperations $owners): int
+    public function handle(MailRetentionPruner $pruner): int
     {
         $limit = $this->limitOption();
         $cutoff = $this->cutoffOption();
@@ -41,22 +38,10 @@ final class PruneMailNotificationsCommand extends Command
         }
 
         try {
-            $results = $owners->run(MailOwnerOperation::Prune, fn (): MailRetentionResult => $pruner->prune(
-                dryRun: (bool) $this->option('dry-run'), limit: $limit, cutoff: $cutoff,
-            ));
-            if ($results === []) {
-                $this->components->info('No active tenant mail partitions were configured.');
-
-                return self::SUCCESS;
-            }
-            $first = $results[0];
-            $result = new MailRetentionResult(
-                $first->notificationCutoff,
-                $first->scheduledMessageCutoff,
-                array_sum(array_map(static fn (MailRetentionResult $item): int => $item->notificationCount, $results)),
-                array_sum(array_map(static fn (MailRetentionResult $item): int => $item->providerEventCount, $results)),
-                array_sum(array_map(static fn (MailRetentionResult $item): int => $item->scheduledMessageCount, $results)),
-                $first->dryRun,
+            $result = $pruner->prune(
+                dryRun: (bool) $this->option('dry-run'),
+                limit: $limit,
+                cutoff: $cutoff,
             );
         } catch (MailRetentionException $exception) {
             $this->components->error($exception->getMessage());

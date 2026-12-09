@@ -8,7 +8,6 @@ Search for the relevant fully qualified service or contract and read only its ma
 
 - `Nvl\MailNotifications\Contracts\DeliveryProfileResolver`
 - `Nvl\MailNotifications\Contracts\MailNotificationReadAuthorization`
-- `Nvl\MailNotifications\Contracts\MailOwnerWorklist`
 - `Nvl\MailNotifications\Contracts\MailTrackable`
 - `Nvl\MailNotifications\Contracts\ProviderAdapter`
 - `Nvl\MailNotifications\Contracts\ProviderConfigurationValidator`
@@ -34,7 +33,6 @@ Search for the relevant fully qualified service or contract and read only its ma
 - `Nvl\MailNotifications\Enums\MailDeliveryStatus`
 - `Nvl\MailNotifications\Enums\MailNotificationReadAbility`
 - `Nvl\MailNotifications\Enums\MailNotificationsResponseCode`
-- `Nvl\MailNotifications\Enums\MailOwnerOperation`
 - `Nvl\MailNotifications\Enums\ProviderSyncStatus`
 - `Nvl\MailNotifications\Enums\ScheduledMailReadAbility`
 - `Nvl\MailNotifications\Enums\ScheduledMailStatus`
@@ -148,15 +146,6 @@ public abstract function resolve(): ?string
 ```text
 interface Nvl\MailNotifications\Contracts\MailNotificationReadAuthorization
 public abstract function authorize(Nvl\MailNotifications\Enums\MailNotificationReadAbility $ability, Illuminate\Contracts\Auth\Authenticatable $actor, ?Nvl\MailNotifications\Models\MailNotification $notification=null): void
-```
-
-## Nvl\MailNotifications\Contracts\MailOwnerWorklist
-
-```text
-interface Nvl\MailNotifications\Contracts\MailOwnerWorklist
-public abstract function owners(Nvl\MailNotifications\Enums\MailOwnerOperation $operation): iterable
-@return iterable<OwnerReference>
-resolved @return iterable<Nvl\Support\Ownership\ValueObjects\OwnerReference>
 ```
 
 ## Nvl\MailNotifications\Contracts\MailTrackable
@@ -473,21 +462,6 @@ public const Nvl\MailNotifications\Enums\MailNotificationsResponseCode Scheduled
 public const Nvl\MailNotifications\Enums\MailNotificationsResponseCode SensitiveDataUnreadable=Nvl\MailNotifications\Enums\MailNotificationsResponseCode::SensitiveDataUnreadable="sensitive_data_unreadable"
 public const Nvl\MailNotifications\Enums\MailNotificationsResponseCode SensitiveStorageUnavailable=Nvl\MailNotifications\Enums\MailNotificationsResponseCode::SensitiveStorageUnavailable="sensitive_storage_unavailable"
 public const Nvl\MailNotifications\Enums\MailNotificationsResponseCode UnmatchedDeliveryEvent=Nvl\MailNotifications\Enums\MailNotificationsResponseCode::UnmatchedDeliveryEvent="unmatched_delivery_event"
-public readonly string $name
-public static function cases(): array
-public readonly string $value
-public static function from(string|int $value): static
-public static function tryFrom(string|int $value): ?static
-```
-
-## Nvl\MailNotifications\Enums\MailOwnerOperation
-
-```text
-enum Nvl\MailNotifications\Enums\MailOwnerOperation implements BackedEnum, UnitEnum: string
-public const Nvl\MailNotifications\Enums\MailOwnerOperation Anonymize=Nvl\MailNotifications\Enums\MailOwnerOperation::Anonymize="mail.anonymize"
-public const Nvl\MailNotifications\Enums\MailOwnerOperation ProcessScheduled=Nvl\MailNotifications\Enums\MailOwnerOperation::ProcessScheduled="mail.process-scheduled"
-public const Nvl\MailNotifications\Enums\MailOwnerOperation Prune=Nvl\MailNotifications\Enums\MailOwnerOperation::Prune="mail.prune"
-public const Nvl\MailNotifications\Enums\MailOwnerOperation RecoverScheduled=Nvl\MailNotifications\Enums\MailOwnerOperation::RecoverScheduled="mail.recover-scheduled"
 public readonly string $name
 public static function cases(): array
 public readonly string $value
@@ -1505,28 +1479,14 @@ resolved @property (Illuminate\Support\Carbon | null) $updated_at
 ## Nvl\MailNotifications\Models\MailNotification
 
 ```text
-class Nvl\MailNotifications\Models\MailNotification extends Illuminate\Database\Eloquent\Model implements Nvl\Support\Ownership\Contracts\Ownable
+class Nvl\MailNotifications\Models\MailNotification extends Illuminate\Database\Eloquent\Model
 public const string TABLE=\Nvl\MailNotifications\Definitions\Tables\MailNotificationsTables::Notifications
-public function delete(): mixed
-@return ($this is Pivot ? (bool | int | null) : (bool | null))
-resolved @return ($this is Illuminate\Database\Eloquent\Relations\Pivot ? (bool | int | null) : (bool | null))
-public function fresh(mixed $with=[]): ?static
-@param (array<array-key, mixed> | string) $with
 public function freshTimestamp(): Illuminate\Support\Carbon
 public function getConnectionName(): ?string
 public function getTable(): string
-public function newQueryForRestoration(mixed $ids): Illuminate\Database\Eloquent\Builder
-@param (int | string | array<array-key, (int | string)>) $ids
-@return Builder<static>
-resolved @return Illuminate\Database\Eloquent\Builder<Nvl\MailNotifications\Models\MailNotification>
-public static function ownershipDefinition(): Nvl\Support\Ownership\ValueObjects\OwnershipDefinition
 public function providerEvents(): Illuminate\Database\Eloquent\Relations\HasMany
 @return HasMany<MailNotificationEvent, $this>
 resolved @return Illuminate\Database\Eloquent\Relations\HasMany<Nvl\MailNotifications\Models\MailNotificationEvent, $this>
-public function refresh(): static
-public function refreshForUpdate(): static
-public function save(array $options=[]): bool
-@param array<string, mixed> $options
 @property (CarbonImmutable | null) $accepted_at
 resolved @property (Carbon\CarbonImmutable | null) $accepted_at
 @property (list<array{email: string, name: (string | null)}> | null) $bcc_recipients
@@ -1546,8 +1506,6 @@ resolved @property (Carbon\CarbonImmutable | null) $failed_at
 @property (array<string, mixed> | null) $metadata
 @property (string | null) $notifiable_id
 @property (string | null) $notifiable_type
-@property (string | null) $owner_reference
-@property (string | null) $owner_scope_key
 @property (string | null) $ownership_key
 @property (string | null) $primary_recipient_email
 @property (string | null) $provider
@@ -1571,28 +1529,14 @@ resolved @property Carbon\CarbonImmutable $updated_at
 ## Nvl\MailNotifications\Models\MailNotificationEvent
 
 ```text
-final class Nvl\MailNotifications\Models\MailNotificationEvent extends Illuminate\Database\Eloquent\Model implements Nvl\Support\Ownership\Contracts\Ownable
+final class Nvl\MailNotifications\Models\MailNotificationEvent extends Illuminate\Database\Eloquent\Model
 public const string TABLE=\Nvl\MailNotifications\Definitions\Tables\MailNotificationsTables::Events
-public function delete(): mixed
-@return ($this is Pivot ? (bool | int | null) : (bool | null))
-resolved @return ($this is Illuminate\Database\Eloquent\Relations\Pivot ? (bool | int | null) : (bool | null))
-public function fresh(mixed $with=[]): ?static
-@param (array<array-key, mixed> | string) $with
 public function freshTimestamp(): Illuminate\Support\Carbon
 public function getConnectionName(): ?string
 public function getTable(): string
 public function mailNotification(): Illuminate\Database\Eloquent\Relations\BelongsTo
 @return BelongsTo<MailNotification, $this>
 resolved @return Illuminate\Database\Eloquent\Relations\BelongsTo<Nvl\MailNotifications\Models\MailNotification, $this>
-public function newQueryForRestoration(mixed $ids): Illuminate\Database\Eloquent\Builder
-@param (int | string | array<array-key, (int | string)>) $ids
-@return Builder<static>
-resolved @return Illuminate\Database\Eloquent\Builder<Nvl\MailNotifications\Models\MailNotificationEvent>
-public static function ownershipDefinition(): Nvl\Support\Ownership\ValueObjects\OwnershipDefinition
-public function refresh(): static
-public function refreshForUpdate(): static
-public function save(array $options=[]): bool
-@param array<string, mixed> $options
 @property CarbonImmutable $created_at
 resolved @property Carbon\CarbonImmutable $created_at
 @property string $id
@@ -1602,7 +1546,6 @@ resolved @property Carbon\CarbonImmutable $created_at
 resolved @property Nvl\MailNotifications\Enums\MailDeliveryStatus $normalized_type
 @property CarbonImmutable $occurred_at
 resolved @property Carbon\CarbonImmutable $occurred_at
-@property (string | null) $owner_scope_key
 @property CarbonImmutable $processed_at
 resolved @property Carbon\CarbonImmutable $processed_at
 @property string $provider
@@ -1892,25 +1835,11 @@ resolved @property (Illuminate\Support\Carbon | null) $updated_at
 ## Nvl\MailNotifications\Models\ScheduledMailMessage
 
 ```text
-class Nvl\MailNotifications\Models\ScheduledMailMessage extends Illuminate\Database\Eloquent\Model implements Nvl\Support\Ownership\Contracts\Ownable
+class Nvl\MailNotifications\Models\ScheduledMailMessage extends Illuminate\Database\Eloquent\Model
 public const string TABLE=\Nvl\MailNotifications\Definitions\Tables\MailNotificationsTables::ScheduledMessages
-public function delete(): mixed
-@return ($this is Pivot ? (bool | int | null) : (bool | null))
-resolved @return ($this is Illuminate\Database\Eloquent\Relations\Pivot ? (bool | int | null) : (bool | null))
-public function fresh(mixed $with=[]): ?static
-@param (array<array-key, mixed> | string) $with
 public function freshTimestamp(): Illuminate\Support\Carbon
 public function getConnectionName(): ?string
 public function getTable(): string
-public function newQueryForRestoration(mixed $ids): Illuminate\Database\Eloquent\Builder
-@param (int | string | array<array-key, (int | string)>) $ids
-@return Builder<static>
-resolved @return Illuminate\Database\Eloquent\Builder<Nvl\MailNotifications\Models\ScheduledMailMessage>
-public static function ownershipDefinition(): Nvl\Support\Ownership\ValueObjects\OwnershipDefinition
-public function refresh(): static
-public function refreshForUpdate(): static
-public function save(array $options=[]): bool
-@param array<string, mixed> $options
 @property int $attempts
 @property CarbonImmutable $available_at
 resolved @property Carbon\CarbonImmutable $available_at
@@ -1934,9 +1863,6 @@ resolved @property (Carbon\CarbonImmutable | null) $locked_until
 @property (array<string, mixed> | null) $metadata
 @property (string | null) $notifiable_id
 @property (string | null) $notifiable_type
-@property (string | null) $owner_reference
-@property (string | null) $owner_scope_key
-@property (array<string, mixed> | null) $ownership_envelope
 @property (string | null) $ownership_key
 @property array<string, mixed> $payload
 @property int $payload_version
@@ -2100,7 +2026,7 @@ resolved @property (Carbon\CarbonImmutable | null) $verified_at
 
 ```text
 final readonly class Nvl\MailNotifications\Services\DatabaseTrackingLifecycle implements Nvl\MailNotifications\Contracts\TrackingLifecycle
-public function __construct(Nvl\MailNotifications\Contracts\SensitiveDataRedactor $redactor, Nvl\MailNotifications\Services\MailTrackingEventDispatcher $events, Nvl\MailNotifications\Services\MailNotificationNotifiableTypeRegistry $notifiableTypes, Nvl\MailNotifications\Services\SensitiveStorageCodec $sensitiveStorage, Nvl\Support\Ownership\Contracts\OwnershipBoundary $boundary, Nvl\MailNotifications\Services\MailOwnershipEnvelope $tenantEnvelope, Nvl\MailNotifications\Services\MailNotifiableAccess $notifiableAccess): mixed
+public function __construct(Nvl\MailNotifications\Contracts\SensitiveDataRedactor $redactor, Nvl\MailNotifications\Services\MailTrackingEventDispatcher $events, Nvl\MailNotifications\Services\MailNotificationNotifiableTypeRegistry $notifiableTypes, Nvl\MailNotifications\Services\SensitiveStorageCodec $sensitiveStorage): mixed
 public function accepted(Nvl\MailNotifications\ValueObjects\TrackingAttempt $attempt, Nvl\MailNotifications\ValueObjects\ProviderAcceptance $acceptance): void
 public function apply(Nvl\MailNotifications\ValueObjects\VerifiedDeliveryEvent $event): Nvl\MailNotifications\ValueObjects\TransitionResult
 @throws AmbiguousDeliveryEventException
@@ -2135,7 +2061,7 @@ public function normalize(Nvl\MailNotifications\Models\ProviderAccount $account,
 final readonly class Nvl\MailNotifications\Services\MailHistory
 public const array COLUMNS=['id', 'correlation_id', 'queue_reference', 'mailer', 'provider', 'provider_message_id', 'status', 'message_category', 'subject', 'from_email', 'from_name', 'primary_recipient_email', 'notifiable_type', 'notifiable_id', 'accepted_at', 'delivered_at', 'failed_at', 'status_changed_at', 'provider_occurred_at', 'redacted_at', 'created_at', 'updated_at']
 @var list<string>
-public function __construct(Nvl\MailNotifications\Contracts\MailNotificationReadAuthorization $authorization, Nvl\MailNotifications\Services\MailNotificationReadQueryBuilder $queries, Nvl\MailNotifications\Services\MailNotificationNotifiableTypeRegistry $notifiableTypes, Nvl\MailNotifications\Services\ProviderRegistry $providers, Nvl\Support\Ownership\Contracts\OwnershipBoundary $boundary, Nvl\Support\Auth\CanonicalActorResolver $actors): mixed
+public function __construct(Nvl\MailNotifications\Contracts\MailNotificationReadAuthorization $authorization, Nvl\MailNotifications\Services\MailNotificationReadQueryBuilder $queries, Nvl\MailNotifications\Services\MailNotificationNotifiableTypeRegistry $notifiableTypes, Nvl\MailNotifications\Services\ProviderRegistry $providers, Nvl\Support\Auth\CanonicalActorResolver $actors): mixed
 public function forNotifiable(Illuminate\Contracts\Auth\Authenticatable $actor, Nvl\MailNotifications\ValueObjects\NotifiableReference $notifiable, array $filters=[]): array
 @param array<string, mixed> $filters
 @return array<string, mixed>
@@ -2157,7 +2083,7 @@ public function suggest(Illuminate\Contracts\Auth\Authenticatable $actor, string
 
 ```text
 final readonly class Nvl\MailNotifications\Services\MailHistoryAnonymizer
-public function __construct(Nvl\MailNotifications\Services\MailAnonymizationConfiguration $configuration, Nvl\Support\Ownership\Contracts\OwnershipBoundary $boundary, Nvl\MailNotifications\Services\MailOwnershipEnvelope $ownership): mixed
+public function __construct(Nvl\MailNotifications\Services\MailAnonymizationConfiguration $configuration): mixed
 public function anonymize(bool $dryRun=false, ?int $limit=null, ?Carbon\CarbonImmutable $cutoff=null): Nvl\MailNotifications\ValueObjects\MailAnonymizationResult
 ```
 
@@ -2193,7 +2119,7 @@ resolved @return (class-string<Nvl\MailNotifications\Contracts\MailTrackable> | 
 
 ```text
 final readonly class Nvl\MailNotifications\Services\MailRetentionPruner
-public function __construct(Nvl\MailNotifications\Services\MailRetentionConfiguration $configuration, Nvl\Support\Ownership\Contracts\OwnershipBoundary $boundary, Nvl\MailNotifications\Services\MailOwnershipEnvelope $ownership): mixed
+public function __construct(Nvl\MailNotifications\Services\MailRetentionConfiguration $configuration): mixed
 public function prune(bool $dryRun=false, ?int $limit=null, ?Carbon\CarbonImmutable $cutoff=null): Nvl\MailNotifications\ValueObjects\MailRetentionResult
 ```
 
@@ -2270,7 +2196,7 @@ public function resolve(string $provider): Nvl\MailNotifications\Contracts\Remot
 
 ```text
 final readonly class Nvl\MailNotifications\Services\ScheduledMailProcessor
-public function __construct(Nvl\MailNotifications\Services\ScheduledMailConfiguration $configuration, Nvl\MailNotifications\Services\ScheduledMessageFactoryRegistry $factories, Nvl\MailNotifications\Services\ScheduledMailClaimer $claimer, Nvl\MailNotifications\Services\ScheduledMailFinalizer $finalizer, Illuminate\Contracts\Mail\Factory $mail, Nvl\MailNotifications\Services\ScheduledMailInputGuard $input, Nvl\MailNotifications\Services\MailOwnershipEnvelope $tenantEnvelope, Nvl\Support\Ownership\Contracts\OwnershipQueueContext $ownershipQueue, Nvl\MailNotifications\Contracts\DeliveryProfileResolver $deliveryProfiles): mixed
+public function __construct(Nvl\MailNotifications\Services\ScheduledMailConfiguration $configuration, Nvl\MailNotifications\Services\ScheduledMessageFactoryRegistry $factories, Nvl\MailNotifications\Services\ScheduledMailClaimer $claimer, Nvl\MailNotifications\Services\ScheduledMailFinalizer $finalizer, Illuminate\Contracts\Mail\Factory $mail, Nvl\MailNotifications\Services\ScheduledMailInputGuard $input, Nvl\MailNotifications\Contracts\DeliveryProfileResolver $deliveryProfiles): mixed
 public function process(?int $limit=null): int
 ```
 
@@ -2282,7 +2208,7 @@ public const array DETAIL_COLUMNS=[...self::LIST_COLUMNS, 'last_attempt_at', 'no
 @var list<string>
 public const array LIST_COLUMNS=['id', 'factory_alias', 'payload_version', 'to_recipients', 'status', 'scheduled_for', 'available_at', 'attempts', 'max_attempts', 'sent_at', 'failed_at', 'cancelled_at', 'created_at']
 @var list<string>
-public function __construct(Nvl\MailNotifications\Contracts\ScheduledMailReadAuthorization $authorization, Nvl\MailNotifications\Services\ScheduledMailReadQueryBuilder $queries, Nvl\Support\Ownership\Contracts\OwnershipBoundary $boundary, Nvl\Support\Auth\CanonicalActorResolver $actors): mixed
+public function __construct(Nvl\MailNotifications\Contracts\ScheduledMailReadAuthorization $authorization, Nvl\MailNotifications\Services\ScheduledMailReadQueryBuilder $queries, Nvl\Support\Auth\CanonicalActorResolver $actors): mixed
 public function get(Illuminate\Contracts\Auth\Authenticatable $actor, string $id): array
 @return array<string, mixed>
 public function paginate(Illuminate\Contracts\Auth\Authenticatable $actor, array $filters=[]): array
@@ -2297,7 +2223,7 @@ public function statistics(Illuminate\Contracts\Auth\Authenticatable $actor, arr
 
 ```text
 final readonly class Nvl\MailNotifications\Services\ScheduledMailRecovery
-public function __construct(Nvl\MailNotifications\Services\ScheduledMailConfiguration $configuration, Nvl\MailNotifications\Services\MailTrackingEventDispatcher $events, Nvl\Support\Ownership\Contracts\OwnershipBoundary $boundary, Nvl\MailNotifications\Services\MailOwnershipEnvelope $tenantEnvelope): mixed
+public function __construct(Nvl\MailNotifications\Services\ScheduledMailConfiguration $configuration, Nvl\MailNotifications\Services\MailTrackingEventDispatcher $events): mixed
 public function recover(?int $limit=null): int
 ```
 
@@ -2305,7 +2231,7 @@ public function recover(?int $limit=null): int
 
 ```text
 final readonly class Nvl\MailNotifications\Services\ScheduledMailScheduler implements Nvl\MailNotifications\Contracts\ScheduledMailSchedulerContract
-public function __construct(Nvl\MailNotifications\Services\ScheduledMailConfiguration $configuration, Nvl\MailNotifications\Services\ScheduledMessageFactoryRegistry $factories, Nvl\MailNotifications\Contracts\SensitiveDataRedactor $redactor, Nvl\MailNotifications\Services\MailNotificationNotifiableTypeRegistry $notifiableTypes, Nvl\MailNotifications\Services\MailTrackingEventDispatcher $events, Nvl\MailNotifications\Services\ScheduledMailInputGuard $input, Nvl\MailNotifications\Services\SensitiveStorageCodec $sensitiveStorage, Nvl\Support\Ownership\Contracts\OwnershipBoundary $boundary, Nvl\MailNotifications\Services\MailOwnershipEnvelope $tenantEnvelope, Nvl\MailNotifications\Services\MailNotifiableAccess $notifiableAccess): mixed
+public function __construct(Nvl\MailNotifications\Services\ScheduledMailConfiguration $configuration, Nvl\MailNotifications\Services\ScheduledMessageFactoryRegistry $factories, Nvl\MailNotifications\Contracts\SensitiveDataRedactor $redactor, Nvl\MailNotifications\Services\MailNotificationNotifiableTypeRegistry $notifiableTypes, Nvl\MailNotifications\Services\MailTrackingEventDispatcher $events, Nvl\MailNotifications\Services\ScheduledMailInputGuard $input, Nvl\MailNotifications\Services\SensitiveStorageCodec $sensitiveStorage): mixed
 public function cancel(string $messageId): Nvl\MailNotifications\Models\ScheduledMailMessage
 public function replacePending(string $messageId, Nvl\MailNotifications\ValueObjects\ScheduleMailData $data): Nvl\MailNotifications\Models\ScheduledMailMessage
 public function reschedule(string $messageId, Carbon\CarbonImmutable $scheduledFor, ?Carbon\CarbonImmutable $availableAt=null): Nvl\MailNotifications\Models\ScheduledMailMessage
@@ -2328,7 +2254,7 @@ public function resolve(string $alias, int $version): Nvl\MailNotifications\Cont
 
 ```text
 final readonly class Nvl\MailNotifications\Services\WebhookProcessor
-public function __construct(Nvl\MailNotifications\Services\ProviderRegistry $providers, Nvl\MailNotifications\Contracts\TrackingLifecycle $lifecycle, Illuminate\Contracts\Config\Repository $config, Nvl\MailNotifications\Services\MailDeliveryReconciler $ownership, ?Nvl\MailNotifications\Services\MailTrackingEventDispatcher $events=null): mixed
+public function __construct(Nvl\MailNotifications\Services\ProviderRegistry $providers, Nvl\MailNotifications\Contracts\TrackingLifecycle $lifecycle, Illuminate\Contracts\Config\Repository $config, ?Nvl\MailNotifications\Services\MailTrackingEventDispatcher $events=null): mixed
 public function allowedContentTypes(): array
 @return list<string>
 public function enabled(): bool

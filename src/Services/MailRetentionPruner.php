@@ -11,9 +11,7 @@ use Nvl\MailNotifications\Enums\ScheduledMailStatus;
 use Nvl\MailNotifications\Exceptions\MailRetentionException;
 use Nvl\MailNotifications\Models\MailNotificationEvent;
 use Nvl\MailNotifications\Support\DatabaseTimestamp;
-use Nvl\MailNotifications\Traits\QueriesMailHistory;
 use Nvl\MailNotifications\ValueObjects\MailRetentionResult;
-use Nvl\Support\Ownership\Contracts\OwnershipBoundary;
 
 /**
  * Prunes bounded, allowlisted database history without provider side effects.
@@ -22,15 +20,11 @@ use Nvl\Support\Ownership\Contracts\OwnershipBoundary;
  */
 final readonly class MailRetentionPruner
 {
-    use QueriesMailHistory;
-
     /**
      * Create the database retention service.
      */
     public function __construct(
         private MailRetentionConfiguration $configuration,
-        private OwnershipBoundary $boundary,
-        private MailOwnershipEnvelope $ownership,
     ) {}
 
     /**
@@ -133,7 +127,7 @@ final readonly class MailRetentionPruner
         bool $lock,
     ): array {
         $databaseCutoff = DatabaseTimestamp::format($cutoff);
-        $query = $this->historyQuery(MailModelRegistry::notificationsQuery(), 'mail.notifications')
+        $query = MailModelRegistry::notificationsQuery()
             ->whereIn('status', $statuses)
             ->where(static function (EloquentBuilder $query) use (
                 $databaseCutoff,
@@ -176,7 +170,7 @@ final readonly class MailRetentionPruner
         bool $lock,
     ): array {
         $databaseCutoff = DatabaseTimestamp::format($cutoff);
-        $query = $this->historyQuery(MailModelRegistry::scheduledQuery(), 'mail.scheduled')
+        $query = MailModelRegistry::scheduledQuery()
             ->where(static function (EloquentBuilder $query) use (
                 $databaseCutoff,
                 $statuses,
@@ -261,7 +255,7 @@ final readonly class MailRetentionPruner
         $count = 0;
 
         foreach (array_chunk($notificationIds, $batchSize) as $ids) {
-            $count += $this->historyQuery(MailNotificationEvent::query(), 'mail.events')
+            $count += MailNotificationEvent::query()
                 ->whereIn('mail_notification_id', $ids)
                 ->count();
         }
@@ -284,11 +278,11 @@ final readonly class MailRetentionPruner
         int $batchSize,
     ): void {
         foreach (array_chunk($notificationIds, $batchSize) as $ids) {
-            $this->historyQuery(MailNotificationEvent::query(), 'mail.events')
+            MailNotificationEvent::query()
                 ->whereIn('mail_notification_id', $ids)
                 ->delete();
 
-            $deleted = $this->historyQuery(MailModelRegistry::notificationsQuery(), 'mail.notifications')->whereKey($ids)->delete();
+            $deleted = MailModelRegistry::notificationsQuery()->whereKey($ids)->delete();
 
             if ($deleted !== count($ids)) {
                 throw new MailRetentionException(
@@ -309,7 +303,7 @@ final readonly class MailRetentionPruner
         int $batchSize,
     ): void {
         foreach (array_chunk($scheduledMessageIds, $batchSize) as $ids) {
-            $deleted = $this->historyQuery(MailModelRegistry::scheduledQuery(), 'mail.scheduled')
+            $deleted = MailModelRegistry::scheduledQuery()
                 ->whereKey($ids)
                 ->delete();
 

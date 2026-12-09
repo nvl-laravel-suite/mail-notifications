@@ -135,7 +135,7 @@ class MessageAsset extends Model implements HasNvlMedia
         return $this->belongsTo(Asset::class);
     }
 
-    /** Register one exclusive original-byte slot; active Ownership still requires the host's native anchor. */
+    /** Register one exclusive original-byte slot for this message attachment. */
     public function registerNvlMedia(MediaRegistration $media, ?Media $asset = null): void
     {
         MailMediaSlots::register($media);

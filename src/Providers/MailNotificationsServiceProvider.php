@@ -32,7 +32,6 @@ use Nvl\MailNotifications\Console\Commands\SyncMailIntegrations;
 use Nvl\MailNotifications\Console\Commands\SyncRemoteWebhooksCommand;
 use Nvl\MailNotifications\Contracts\DeliveryProfileResolver;
 use Nvl\MailNotifications\Contracts\MailNotificationReadAuthorization;
-use Nvl\MailNotifications\Contracts\MailOwnerWorklist;
 use Nvl\MailNotifications\Contracts\ProviderAdapter;
 use Nvl\MailNotifications\Contracts\ProviderMessageIdResolver;
 use Nvl\MailNotifications\Contracts\ProvidesNotifiableTypes;
@@ -45,10 +44,6 @@ use Nvl\MailNotifications\Contracts\SensitiveDataTransformer;
 use Nvl\MailNotifications\Contracts\TrackingLifecycle;
 use Nvl\MailNotifications\Laravel\Listeners\TrackMessageAfterSending;
 use Nvl\MailNotifications\Laravel\Listeners\TrackMessageBeforeSending;
-use Nvl\MailNotifications\Ownership\MailAdoptionAdapter;
-use Nvl\MailNotifications\Ownership\MailResourceRegistrar;
-use Nvl\MailNotifications\Ownership\MailTrackingContextParticipant;
-use Nvl\MailNotifications\Ownership\StoredMailOwnerWorklist;
 use Nvl\MailNotifications\Services\ConfiguredDeliveryProfileResolver;
 use Nvl\MailNotifications\Services\ConfiguredMailNotificationReadAuthorization;
 use Nvl\MailNotifications\Services\ConfiguredScheduledMailReadAuthorization;
@@ -84,15 +79,11 @@ use Nvl\MailNotifications\Services\TrackingRuntime;
 use Nvl\MailNotifications\Services\WebhookProcessor;
 use Nvl\MailNotifications\Support\SensitiveStorageBridge;
 use Nvl\MailNotifications\Support\TrackingRuntimeBridge;
-use Nvl\Ownership\Services\OwnershipAdoptionRegistry;
 use Nvl\Settings\Providers\SettingsServiceProvider;
 use Nvl\Support\Doctor\PackageDoctorContributor;
 use Nvl\Support\Events\ConnectionCommitCallbacks;
 use Nvl\Support\Globals\GlobalNames;
 use Nvl\Support\Integrations\OptionalIntegration;
-use Nvl\Support\Ownership\Contracts\OwnershipIntegratedProvider;
-use Nvl\Support\Ownership\Services\OwnershipContextParticipants;
-use Nvl\Support\Ownership\Services\OwnershipResourceRegistry;
 use Nvl\Support\Providers\SupportServiceProvider;
 use Nvl\Support\Traits\MergesPackageConfiguration;
 use Nvl\Support\Traits\RegistersNamespacedResources;
@@ -100,7 +91,7 @@ use Nvl\Support\Traits\RegistersNamespacedResources;
 /**
  * Registers provider-neutral tracking and scheduled delivery.
  */
-final class MailNotificationsServiceProvider extends ServiceProvider implements OwnershipIntegratedProvider
+final class MailNotificationsServiceProvider extends ServiceProvider
 {
     use MergesPackageConfiguration;
     use RegistersNamespacedResources;
@@ -123,7 +114,6 @@ final class MailNotificationsServiceProvider extends ServiceProvider implements 
                 },
             );
         }
-        $this->app->bindIf(MailOwnerWorklist::class, StoredMailOwnerWorklist::class);
         PackageDoctorContributor::register($this->app, 'nvl/mail-notifications', fn (): array => $this->app->make(MailNotificationsDoctor::class)->inspect());
 
         $this->mergePackageConfiguration(
@@ -137,14 +127,6 @@ final class MailNotificationsServiceProvider extends ServiceProvider implements 
         });
         $this->app->singleton(MailModelRegistry::class);
         $this->app->booting(fn () => $this->app->make(MailModelRegistry::class)->prepare());
-        $this->app->booted(function (): void {
-            $this->app->make(MailResourceRegistrar::class)->register($this->app->make(OwnershipResourceRegistry::class),
-                config('nvl-ownership.enabled') === true && config('nvl-mail-notifications.ownership.scoped', true) === true);
-            $this->app->make(OwnershipContextParticipants::class)->register(MailTrackingContextParticipant::class);
-            if ($this->app->bound(OwnershipAdoptionRegistry::class)) {
-                $this->app->make(OwnershipAdoptionRegistry::class)->register('mail-notifications', MailAdoptionAdapter::class);
-            }
-        });
         $this->app->bindIf(DeliveryProfileResolver::class, static function (Application $app): DeliveryProfileResolver {
             $requested = $app->make(Repository::class)->get('nvl-mail-notifications.scheduling.delivery_profile_setting') !== null;
             $enabled = $app->make(OptionalIntegration::class)->enabled(
