@@ -69,7 +69,7 @@ final class ManagedDoctor
 
             return new MailNotificationsDoctorCheck('managed.client_webhook_queue', 'warning', true, 'Client webhook callbacks resolve to a durable queue connection. Worker availability was not tested.');
         } catch (Throwable) {
-            return new MailNotificationsDoctorCheck('managed.client_webhook_queue', 'warning', false, 'Client webhook callbacks require a durable queue connection using the database, redis, sqs or beanstalkd driver. Until one is configured, callback deliveries stay pending and are never sent.');
+            return new MailNotificationsDoctorCheck('managed.client_webhook_queue', 'warning', false, 'Client webhook callbacks require a durable queue connection using the database, monitored-database, redis, sqs or beanstalkd driver. Until one is configured, callback deliveries stay pending and are never sent.');
         }
     }
 

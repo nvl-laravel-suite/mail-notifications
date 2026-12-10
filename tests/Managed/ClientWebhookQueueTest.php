@@ -50,4 +50,13 @@ it('warns in the doctor when client callbacks have no durable queue connection',
     $check = collect(app(ManagedDoctor::class)->inspect())->firstWhere('key', 'managed.client_webhook_queue');
 
     expect($check->passed)->toBeTrue();
+
+    config()->set('queue.connections.database.driver', 'monitored-database');
+    Queue::fake([DeliverClientWebhook::class]);
+    $delivery = ClientWebhookDelivery::factory()->create();
+
+    expect(app(ClientWebhookPublisher::class)->durableConnection())->toBe('database')
+        ->and(app(ClientWebhookPublisher::class)->dispatch($delivery->id))->toBeTrue()
+        ->and(collect(app(ManagedDoctor::class)->inspect())->firstWhere('key', 'managed.client_webhook_queue')->passed)->toBeTrue();
+    Queue::assertPushed(DeliverClientWebhook::class, 1);
 });

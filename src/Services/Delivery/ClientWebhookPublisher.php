@@ -60,8 +60,8 @@ class ClientWebhookPublisher
     public function durableConnection(): string
     {
         $connection = ManagedConfiguration::get('webhooks.connection') ?: config('queue.default');
-        if (! is_string($connection) || ! in_array(config('queue.connections.'.$connection.'.driver'), ['database', 'redis', 'sqs', 'beanstalkd'], true)) {
-            throw new \RuntimeException('Client webhooks require a durable queue connection using the database, redis, sqs or beanstalkd driver.');
+        if (! is_string($connection) || ! in_array(config('queue.connections.'.$connection.'.driver'), ['database', 'monitored-database', 'redis', 'sqs', 'beanstalkd'], true)) {
+            throw new \RuntimeException('Client webhooks require a durable queue connection using the database, monitored-database, redis, sqs or beanstalkd driver.');
         }
 
         return $connection;

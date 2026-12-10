@@ -316,7 +316,7 @@ class SyncProviderConfiguration
 
     private function isDurableConnection(string $connection): bool
     {
-        return in_array(config('queue.connections.'.$connection.'.driver'), ['database', 'redis', 'sqs', 'beanstalkd'], true);
+        return in_array(config('queue.connections.'.$connection.'.driver'), ['database', 'monitored-database', 'redis', 'sqs', 'beanstalkd'], true);
     }
 
     private function fingerprint(ProviderAccount $account): string
