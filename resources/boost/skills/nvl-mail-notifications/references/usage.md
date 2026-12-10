@@ -11,7 +11,7 @@ The bridge uses the service base URL, a service-issued client API token, and the
 
 ## Minimal embedded setup
 
-1. Install `nvl/mail-notifications:^7.0`; Composer supplies its native Core/Media dependency closure. No Template Maker or frontend package is required. Follow [installation](installation.md) before migrating.
+1. Install `nvl/mail-notifications:^8.0`; Composer supplies its native Core/Media dependency closure. No Template Maker or frontend package is required. Follow [installation](installation.md) before migrating.
 2. Use the [focused delivery profile](architecture.md#recommended-focused-delivery-profile). Configure the canonical package connection/table map and Media connection before boot/migration. Mail, Media and its owner-slot ledger must share the same actual Laravel connection.
 3. Configure separate admitted private/public disks, safe delivery policies and nonempty Media cleanup roots. Bind the host's Media authorization and deliberate scanner policy; see [delivery prerequisites](delivery.md#storage-and-authority-prerequisites). A no-op scanner does not establish malware safety.
 4. Seed the integration catalogue from the host seeder, provision an owner, client and encrypted provider account through the host's trusted administrative workflow, and run the [queued inventory sync](operations.md#provider-synchronization-and-webhooks) for API providers. Choose a verified sender and create client mail settings using owner defaults or explicit overrides. The package installs no owner/client/API-key provisioning endpoints.

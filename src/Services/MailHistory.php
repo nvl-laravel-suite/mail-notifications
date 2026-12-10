@@ -73,6 +73,7 @@ final readonly class MailHistory
      */
     public function getByProviderMessage(Authenticatable $actor, ProviderMessageId $messageId): array
     {
+        $actor = $this->actors->resolve($actor);
         $this->providers->resolve($messageId->provider);
         $notification = MailModelRegistry::notificationsQuery()
             ->select('id')->where('provider', $messageId->provider)

@@ -12,7 +12,7 @@ No Template Maker, template catalogue, frontend package or broker is required. T
 ## Install and select capabilities
 
 ```sh
-composer require nvl/mail-notifications:^7.0
+composer require nvl/mail-notifications:^8.0
 php artisan vendor:publish --tag=nvl-mail-notifications-config --no-interaction
 ```
 

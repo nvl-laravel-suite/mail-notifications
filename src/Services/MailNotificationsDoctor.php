@@ -382,7 +382,7 @@ final readonly class MailNotificationsDoctor
             message: $duplicates === []
                 ? 'Automatic vendor migration loading does not overlap a published host copy.'
                 : sprintf(
-                    'Automatic vendor migration loading overlaps published host migration(s): %s. Disable mail-notifications.migrations.enabled before running host-owned copies.',
+                    'Automatic vendor migration loading overlaps published host migration(s): %s. Disable nvl-mail-notifications.migrations.enabled before running host-owned copies.',
                     implode(', ', $duplicates),
                 ),
         );
@@ -440,7 +440,7 @@ final readonly class MailNotificationsDoctor
                 key: 'schema.migrations',
                 severity: 'error',
                 passed: false,
-                message: 'Package migration ownership setting [mail-notifications.migrations.enabled] must be an actual boolean.',
+                message: 'Package migration ownership setting [nvl-mail-notifications.migrations.enabled] must be an actual boolean.',
             );
         }
 

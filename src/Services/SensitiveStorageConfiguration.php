@@ -68,7 +68,7 @@ final readonly class SensitiveStorageConfiguration
         if (! is_string($configured)
             || ! is_a($configured, SensitiveDataTransformer::class, true)) {
             throw new SensitiveStorageException(sprintf(
-                'Configured mail notification service [mail-notifications.services.sensitive_storage_transformer] must implement [%s].',
+                'Configured mail notification service [nvl-mail-notifications.services.sensitive_storage_transformer] must implement [%s].',
                 SensitiveDataTransformer::class,
             ));
         }

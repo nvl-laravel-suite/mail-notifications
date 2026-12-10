@@ -214,7 +214,7 @@ final readonly class MailTestingInterceptor
 
         if (! is_bool($enabled)) {
             throw new MailTrackingException(
-                'Mail notification configuration [mail-notifications.enabled] must be a boolean.',
+                'Mail notification configuration [nvl-mail-notifications.enabled] must be a boolean.',
             );
         }
 

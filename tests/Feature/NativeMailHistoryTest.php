@@ -184,3 +184,23 @@ it('uses fresh canonical Eloquent actors for history authorization', function (s
     $actor->newQuery()->whereKey($actor->getKey())->update(['can_manage' => false]);
     expect($read)->toThrow(AuthorizationException::class);
 })->with(['get', 'paginate', 'statistics', 'suggest', 'forNotifiable']);
+
+it('validates the actor before querying storage in getByProviderMessage', function (): void {
+    app()->instance(ProviderRegistry::class, new ProviderRegistry([new PluggedProviderAdapter]));
+    $unpersistedActor = new User;
+    $unpersistedActor->forceFill(['id' => 999]);
+
+    $queries = 0;
+    DB::listen(static function ($query) use (&$queries): void {
+        if (str_contains($query->sql, (new MailNotification)->getTable())) {
+            $queries++;
+        }
+    });
+
+    expect(fn () => app(MailHistory::class)->getByProviderMessage(
+        $unpersistedActor,
+        new ProviderMessageId('plugged-provider', 'nonexistent-message-id'),
+    ))->toThrow(AuthorizationException::class);
+
+    expect($queries)->toBe(0);
+});

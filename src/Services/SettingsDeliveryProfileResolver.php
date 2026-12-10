@@ -10,7 +10,7 @@ use Nvl\MailNotifications\Exceptions\ScheduledMailException;
 use Nvl\Settings\Contracts\SettingRepository;
 
 /**
- * Selects an approved deployment-managed mailer name from tenant Settings.
+ * Selects an approved deployment-managed mailer name from application Settings.
  *
  * @internal
  */
@@ -19,7 +19,7 @@ final readonly class SettingsDeliveryProfileResolver implements DeliveryProfileR
     /** Create the profile selector. */
     public function __construct(private SettingRepository $settings, private Repository $config) {}
 
-    /** Resolve a tenant-selected named Laravel mailer without changing global configuration. */
+    /** Resolve a Settings-selected named Laravel mailer without changing global configuration. */
     public function resolve(): ?string
     {
         $key = $this->config->get('nvl-mail-notifications.scheduling.delivery_profile_setting');
@@ -37,12 +37,12 @@ final readonly class SettingsDeliveryProfileResolver implements DeliveryProfileR
             return null;
         }
         if (! is_string($profile)) {
-            throw new ScheduledMailException('The tenant delivery profile must resolve to a string or null.');
+            throw new ScheduledMailException('The configured delivery profile must resolve to a string or null.');
         }
         $allowed = $this->config->get('nvl-mail-notifications.scheduling.allowed_delivery_profiles', []);
         if (! is_array($allowed) || ! array_is_list($allowed)
             || ! in_array($profile, $allowed, true)) {
-            throw new ScheduledMailException("Tenant delivery profile [{$profile}] is not approved by deployment configuration.");
+            throw new ScheduledMailException("Delivery profile [{$profile}] is not approved by deployment configuration.");
         }
 
         return $profile;
