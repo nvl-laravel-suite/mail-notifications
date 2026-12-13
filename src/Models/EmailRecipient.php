@@ -7,6 +7,7 @@ namespace Nvl\MailNotifications\Models;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -107,7 +108,8 @@ class EmailRecipient extends Model
         return $this->hasMany(EmailEvent::class);
     }
 
-    protected static function newFactory(): EmailRecipientFactory
+    /** @return EmailRecipientFactory */
+    protected static function newFactory(): Factory
     {
         return EmailRecipientFactory::new();
     }

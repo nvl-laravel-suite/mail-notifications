@@ -15,7 +15,8 @@ final class MailNotificationsDoctorCommand extends Command
 {
     protected $signature = 'nvl:mail-notifications:doctor
         {--strict : Treat warnings as failures}
-        {--format=text : Output format: text or json}';
+        {--format=text : Output format: text or json}
+        {--json : Shorthand for --format=json}';
 
     protected $description = 'Inspect Mail Notifications configuration and schema readiness';
 
@@ -24,7 +25,7 @@ final class MailNotificationsDoctorCommand extends Command
      */
     public function handle(MailNotificationsDoctor $doctor): int
     {
-        $format = $this->option('format');
+        $format = (bool) $this->option('json') ? 'json' : $this->option('format');
 
         if (! is_string($format) || ! in_array($format, ['text', 'json'], true)) {
             $this->components->error('The --format option must be text or json.');

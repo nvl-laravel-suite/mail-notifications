@@ -7,6 +7,7 @@ namespace Nvl\MailNotifications\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -100,7 +101,8 @@ class Asset extends Model implements HasNvlMedia
         return $this->belongsTo(app(MediaModelRegistry::class)->mediaClass(), 'media_id');
     }
 
-    protected static function newFactory(): AssetFactory
+    /** @return AssetFactory */
+    protected static function newFactory(): Factory
     {
         return AssetFactory::new();
     }

@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -72,7 +73,8 @@ class RecipientSuppression extends Model
         return $this->belongsTo(ProviderAccount::class);
     }
 
-    protected static function newFactory(): RecipientSuppressionFactory
+    /** @return RecipientSuppressionFactory */
+    protected static function newFactory(): Factory
     {
         return RecipientSuppressionFactory::new();
     }

@@ -6,6 +6,7 @@ namespace Nvl\MailNotifications\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -63,7 +64,8 @@ class EmailMessageReference extends Model
         return $this->belongsTo(Client::class);
     }
 
-    protected static function newFactory(): EmailMessageReferenceFactory
+    /** @return EmailMessageReferenceFactory */
+    protected static function newFactory(): Factory
     {
         return EmailMessageReferenceFactory::new();
     }

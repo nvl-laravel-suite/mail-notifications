@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -180,7 +181,8 @@ class SenderIdentity extends Model
         return $this->belongsTo(ProviderAccount::class);
     }
 
-    protected static function newFactory(): SenderIdentityFactory
+    /** @return SenderIdentityFactory */
+    protected static function newFactory(): Factory
     {
         return SenderIdentityFactory::new();
     }

@@ -6,6 +6,7 @@ namespace Nvl\MailNotifications\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -89,7 +90,8 @@ class EmailMessageFlag extends Model
         return $this->belongsTo(EmailFlagRule::class, 'email_flag_rule_id');
     }
 
-    protected static function newFactory(): EmailMessageFlagFactory
+    /** @return EmailMessageFlagFactory */
+    protected static function newFactory(): Factory
     {
         return EmailMessageFlagFactory::new();
     }

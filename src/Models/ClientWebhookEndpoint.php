@@ -7,6 +7,7 @@ namespace Nvl\MailNotifications\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -87,7 +88,8 @@ class ClientWebhookEndpoint extends Model
         return 'whsec_'.base64_encode(random_bytes(32));
     }
 
-    protected static function newFactory(): ClientWebhookEndpointFactory
+    /** @return ClientWebhookEndpointFactory */
+    protected static function newFactory(): Factory
     {
         return ClientWebhookEndpointFactory::new();
     }

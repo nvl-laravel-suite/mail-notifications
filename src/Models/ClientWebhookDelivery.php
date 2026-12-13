@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -82,7 +83,8 @@ class ClientWebhookDelivery extends Model
         return $this->belongsTo(ClientWebhookEndpoint::class, 'client_webhook_endpoint_id')->withTrashed();
     }
 
-    protected static function newFactory(): ClientWebhookDeliveryFactory
+    /** @return ClientWebhookDeliveryFactory */
+    protected static function newFactory(): Factory
     {
         return ClientWebhookDeliveryFactory::new();
     }

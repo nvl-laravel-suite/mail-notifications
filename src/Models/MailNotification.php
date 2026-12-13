@@ -6,6 +6,7 @@ namespace Nvl\MailNotifications\Models;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -175,8 +176,10 @@ class MailNotification extends Model
 
     /**
      * Create a new package-owned model factory.
+     *
+     * @return MailNotificationFactory
      */
-    protected static function newFactory(): MailNotificationFactory
+    protected static function newFactory(): Factory
     {
         return MailNotificationFactory::new();
     }

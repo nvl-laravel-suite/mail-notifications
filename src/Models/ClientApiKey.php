@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -90,7 +91,8 @@ class ClientApiKey extends Model
         return $this->revoked_at === null && ($this->expires_at === null || $this->expires_at->isFuture());
     }
 
-    protected static function newFactory(): ClientApiKeyFactory
+    /** @return ClientApiKeyFactory */
+    protected static function newFactory(): Factory
     {
         return ClientApiKeyFactory::new();
     }

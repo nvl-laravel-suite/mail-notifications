@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -151,7 +152,8 @@ class MessageAsset extends Model implements HasNvlMedia
         return $this->belongsTo(app(MediaModelRegistry::class)->mediaClass(), 'media_id');
     }
 
-    protected static function newFactory(): MessageAssetFactory
+    /** @return MessageAssetFactory */
+    protected static function newFactory(): Factory
     {
         return MessageAssetFactory::new();
     }

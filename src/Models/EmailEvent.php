@@ -7,6 +7,7 @@ namespace Nvl\MailNotifications\Models;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -101,7 +102,8 @@ class EmailEvent extends Model
         return $this->belongsTo(WebhookReceipt::class);
     }
 
-    protected static function newFactory(): EmailEventFactory
+    /** @return EmailEventFactory */
+    protected static function newFactory(): Factory
     {
         return EmailEventFactory::new();
     }

@@ -6,6 +6,7 @@ namespace Nvl\MailNotifications\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -157,7 +158,8 @@ class Client extends Authenticatable
         return (new MailSettingsResolver)->resolve($this);
     }
 
-    protected static function newFactory(): ClientFactory
+    /** @return ClientFactory */
+    protected static function newFactory(): Factory
     {
         return ClientFactory::new();
     }

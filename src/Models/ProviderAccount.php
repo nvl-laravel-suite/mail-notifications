@@ -7,6 +7,7 @@ namespace Nvl\MailNotifications\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -130,7 +131,8 @@ class ProviderAccount extends Model
         return $this->status === AccountStatus::Active && $this->owner?->isActive() === true;
     }
 
-    protected static function newFactory(): ProviderAccountFactory
+    /** @return ProviderAccountFactory */
+    protected static function newFactory(): Factory
     {
         return ProviderAccountFactory::new();
     }

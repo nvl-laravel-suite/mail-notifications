@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -98,7 +99,8 @@ class ProviderSyncRun extends Model
         return $this->belongsTo(ProviderAccount::class);
     }
 
-    protected static function newFactory(): ProviderSyncRunFactory
+    /** @return ProviderSyncRunFactory */
+    protected static function newFactory(): Factory
     {
         return ProviderSyncRunFactory::new();
     }
